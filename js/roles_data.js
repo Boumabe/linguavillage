@@ -170,25 +170,132 @@ var DEF = {
     T('Bonjour, j’ai un rendez-vous.', 'Hello, I have an appointment.', 'Hola, tengo una cita.', 'Bonjou, mwen gen yon randevou.')]
   ]}
 };
-var ORDER = ['market', 'bakery', 'cafe', 'bus', 'school', 'office'];
 
-var UI = {
- fr: { title: 'Les rôles du village', sub: 'Chaque personnage est un niveau à conquérir', won: 'Niveau conquis !', almost: 'Presque ! Réessaie', replay: 'Rejouer', next: 'Niveau suivant', map: 'Carte', chat: 'Parler librement avec l’IA', client: 'Client', locked: 'Termine d’abord :', conquered: 'Conquis', go: 'Jouer', stars: 'étoiles', good: 'Bien joué !', fast: 'Rapide !', miss: 'La bonne réponse :', lan: 'lanternes', goal: 'Prochain niveau', menud: 'Chaque personnage est un niveau' },
- en: { title: 'Village roles', sub: 'Each character is a level to conquer', won: 'Level conquered!', almost: 'Almost! Try again', replay: 'Replay', next: 'Next level', map: 'Map', chat: 'Chat freely with the AI', client: 'Customer', locked: 'Finish first:', conquered: 'Conquered', go: 'Play', stars: 'stars', good: 'Well done!', fast: 'Fast!', miss: 'The right answer:', lan: 'lanterns', goal: 'Next level', menud: 'Each character is a level' },
- es: { title: 'Los roles del pueblo', sub: 'Cada personaje es un nivel por conquistar', won: '¡Nivel conquistado!', almost: '¡Casi! Inténtalo de nuevo', replay: 'Repetir', next: 'Siguiente nivel', map: 'Mapa', chat: 'Hablar libremente con la IA', client: 'Cliente', locked: 'Termina primero:', conquered: 'Conquistado', go: 'Jugar', stars: 'estrellas', good: '¡Bien hecho!', fast: '¡Rápido!', miss: 'La respuesta correcta:', lan: 'faroles', goal: 'Siguiente nivel', menud: 'Cada personaje es un nivel' },
- ht: { title: 'Wòl vilaj la', sub: 'Chak pèsonaj se yon nivo pou konkeri', won: 'Nivo konkeri !', almost: 'Prèske ! Eseye ankò', replay: 'Rejwe', next: 'Pwochen nivo', map: 'Kat', chat: 'Pale lib ak IA a', client: 'Kliyan', locked: 'Fini anvan :', conquered: 'Konkeri', go: 'Jwe', stars: 'zetwal', good: 'Bravo !', fast: 'Rapid !', miss: 'Bon repons lan :', lan: 'lanp', goal: 'Pwochen nivo', menud: 'Chak pèsonaj se yon nivo' }
+/* Zone 1 : Premiers pas — avant tout vocabulaire de métier : saluer, se présenter, remercier */
+DEF.welcome = {
+  emoji: '👋', color: '#2d8f6f', model: null, back: null,
+  role: T('Nouvel arrivant', 'Newcomer', 'Recién llegado', 'Nouvo vini'),
+  place: T('Place du village', 'Village square', 'Plaza del pueblo', 'Plas vilaj la'),
+  sign: T('Bienvenue', 'Welcome', 'Bienvenido', 'Byenveni'), ai: null,
+  ex: [
+   [T('Bonjour !', 'Hello!', '¡Hola!', 'Bonjou !'),
+    T('Bonjour !', 'Hello!', '¡Hola!', 'Bonjou !'),
+    T('Au revoir !', 'Goodbye!', '¡Adiós!', 'Orevwa !'),
+    { fr: ['Salut !', 'Bonsoir !'], en: ['Hi!', 'Hey!'], es: ['¡Buenas!', 'Hola'], ht: ['Alo !', 'Bonswa !'] }],
+   [T('Comment tu t’appelles ?', 'What’s your name?', '¿Cómo te llamas?', 'Kijan ou rele ?'),
+    T('Je m’appelle {name}.', 'My name is {name}.', 'Me llamo {name}.', 'Mwen rele {name}.'),
+    T('J’ai vingt ans.', 'I’m twenty years old.', 'Tengo veinte años.', 'Mwen gen ven an.'),
+    { fr: ['Moi, c’est {name}.', 'Mon nom est {name}.'], en: ['I’m {name}.', 'I am {name}.', 'It’s {name}.'], es: ['Soy {name}.', 'Mi nombre es {name}.'], ht: ['Se {name}.', 'Non mwen se {name}.', 'M rele {name}.'] }],
+   [T('Comment ça va ?', 'How are you?', '¿Cómo estás?', 'Kijan ou ye ?'),
+    T('Ça va bien, merci !', 'I’m fine, thanks!', '¡Estoy bien, gracias!', 'M byen, mèsi !'),
+    T('Au revoir, à demain !', 'Goodbye, see you tomorrow!', '¡Adiós, hasta mañana!', 'Orevwa, a demen !'),
+    { fr: ['Très bien, merci !', 'Bien, et toi ?'], en: ['Good, thank you!', 'I’m good, and you?'], es: ['Muy bien, gracias.', 'Bien, ¿y tú?'], ht: ['Mwen byen, mèsi !', 'Byen, e ou menm ?'] }],
+   [T('Tu parles français ?', 'Do you speak English?', '¿Hablas español?', 'Èske ou pale kreyòl ?'),
+    T('Un peu, j’apprends.', 'A little, I’m learning.', 'Un poco, estoy aprendiendo.', 'Yon ti kras, m ap aprann.'),
+    T('Il fait très chaud.', 'It’s very hot.', 'Hace mucho calor.', 'Li cho anpil.'),
+    { fr: ['Oui, un peu.', 'Un petit peu.'], en: ['Yes, a little.', 'A bit.'], es: ['Sí, un poquito.', 'Un poquito.'], ht: ['Wi, yon ti kras.', 'Yon ti jan.'] }],
+   [T('Merci beaucoup !', 'Thank you very much!', '¡Muchas gracias!', 'Mèsi anpil !'),
+    T('De rien !', 'You’re welcome!', '¡De nada!', 'Pa dekwa !'),
+    T('S’il vous plaît.', 'Please.', 'Por favor.', 'Tanpri.'),
+    { fr: ['Je t’en prie !', 'Avec plaisir !'], en: ['No problem!', 'My pleasure!'], es: ['¡No hay de qué!', 'Con gusto.'], ht: ['Pa gen pwoblèm !', 'Avèk plezi !'] }],
+   [T('Au revoir, à bientôt !', 'Goodbye, see you soon!', '¡Adiós, hasta pronto!', 'Orevwa, n a wè byento !'),
+    T('Au revoir, à bientôt !', 'Goodbye, see you soon!', '¡Adiós, hasta pronto!', 'Orevwa, n a wè byento !'),
+    T('Bonjour, enchanté !', 'Hello, nice to meet you!', '¡Hola, mucho gusto!', 'Bonjou, mwen kontan konnen ou !'),
+    { fr: ['À bientôt !', 'À la prochaine !'], en: ['See you soon!', 'Bye!'], es: ['¡Hasta pronto!', '¡Chao!'], ht: ['A byento !', 'N a wè !'] }]
+  ]
 };
+
+var ORDER = ['welcome', 'market', 'bakery', 'cafe', 'bus', 'school', 'office'];
+var ZONES = [{ k: 'zone1', ids: ['welcome'] }, { k: 'zone2', ids: ['market', 'bakery', 'cafe'] }, { k: 'zone3', ids: ['bus', 'school', 'office'] }];
 var LANGS = ['fr', 'en', 'es', 'ht'];
 function tl() { var t = window.S && S.targetLang; return LANGS.indexOf(t) >= 0 ? t : 'en'; }
 function nl() { var n = window.S && S.nativeLang; return LANGS.indexOf(n) >= 0 ? n : 'fr'; }
 
-/* Progression : S.roles = { id: { stars, best, tries, rt } } */
-function prog(id) { if (!window.S) return { stars: 0, best: 0, tries: 0, rt: 0 }; if (!S.roles) S.roles = {}; return S.roles[id] || { stars: 0, best: 0, tries: 0, rt: 0 }; }
-function save(id, p) { if (!window.S) return; if (!S.roles) S.roles = {}; S.roles[id] = p; if (typeof window.saveGame === 'function') window.saveGame(); }
-function unlocked(id) { var i = ORDER.indexOf(id); return i <= 0 || prog(ORDER[i - 1]).stars >= 1; }
-function totalStars() { return ORDER.reduce(function (a, id) { return a + prog(id).stars; }, 0); }
-function nextId(id) { var i = ORDER.indexOf(id); return i >= 0 && i < ORDER.length - 1 ? ORDER[i + 1] : null; }
-function starsFor(correct) { return correct >= 6 ? 3 : correct >= 5 ? 2 : correct >= 3 ? 1 : 0; }
+var UI = {
+ fr: { title: 'Les rôles du village', sub: 'Chaque personnage est un niveau à conquérir', won: 'Palier réussi !', almost: 'Presque ! Réessaie', replay: 'Rejouer', next: 'Rôle suivant', map: 'Carte', chat: 'Parler librement avec l’IA', client: 'Client', locked: 'Termine d’abord :', go: 'Jouer', stars: 'étoiles', good: 'Bien joué !', fast: 'Rapide !', miss: 'La bonne réponse :', lan: 'lanternes', menud: 'Apprends pas à pas, en parlant' },
+ en: { title: 'Village roles', sub: 'Each character is a level to conquer', won: 'Step complete!', almost: 'Almost! Try again', replay: 'Replay', next: 'Next role', map: 'Map', chat: 'Chat freely with the AI', client: 'Customer', locked: 'Finish first:', go: 'Play', stars: 'stars', good: 'Well done!', fast: 'Fast!', miss: 'The right answer:', lan: 'lanterns', menud: 'Learn step by step, by speaking' },
+ es: { title: 'Los roles del pueblo', sub: 'Cada personaje es un nivel por conquistar', won: '¡Paso superado!', almost: '¡Casi! Inténtalo de nuevo', replay: 'Repetir', next: 'Siguiente rol', map: 'Mapa', chat: 'Hablar libremente con la IA', client: 'Cliente', locked: 'Termina primero:', go: 'Jugar', stars: 'estrellas', good: '¡Bien hecho!', fast: '¡Rápido!', miss: 'La respuesta correcta:', lan: 'faroles', menud: 'Aprende paso a paso, hablando' },
+ ht: { title: 'Wòl vilaj la', sub: 'Chak pèsonaj se yon nivo pou konkeri', won: 'Palye reyisi !', almost: 'Prèske ! Eseye ankò', replay: 'Rejwe', next: 'Pwochen wòl', map: 'Kat', chat: 'Pale lib ak IA a', client: 'Kliyan', locked: 'Fini anvan :', go: 'Jwe', stars: 'zetwal', good: 'Bravo !', fast: 'Rapid !', miss: 'Bon repons lan :', lan: 'lanp', menud: 'Aprann pa etap, ap pale' }
+};
+var X = {
+ pal1: T('Découvrir', 'Discover', 'Descubrir', 'Dekouvri'), pal2: T('Comprendre', 'Understand', 'Entender', 'Konprann'),
+ pal3: T('Construire', 'Build', 'Construir', 'Konstwi'), pal4: T('Parler', 'Speak', 'Hablar', 'Pale'),
+ palier: T('Palier', 'Step', 'Paso', 'Palye'), nextpal: T('Palier suivant', 'Next step', 'Siguiente paso', 'Pwochen palye'),
+ zone1: T('Premiers pas', 'First steps', 'Primeros pasos', 'Premye pa'), zone2: T('Le village', 'The village', 'El pueblo', 'Vilaj la'), zone3: T('La ville', 'The town', 'La ciudad', 'Vil la'),
+ zone: T('Zone', 'Zone', 'Zona', 'Zòn'),
+ level: T('Niveau', 'Level', 'Nivel', 'Nivo'), lvl0: T('Découverte', 'Discovery', 'Descubrimiento', 'Dekouvèt'), lvl1: T('Débutant', 'Beginner', 'Principiante', 'Kòmansan'), lvl2: T('Élémentaire', 'Elementary', 'Elemental', 'Eleman'),
+ steps: T('paliers', 'steps', 'pasos', 'palye'),
+ m1: T('Choisis la bonne réponse', 'Choose the right answer', 'Elige la respuesta correcta', 'Chwazi bon repons lan'),
+ m3: T('Construis ta réponse avec les mots', 'Build your answer with the words', 'Construye tu respuesta con las palabras', 'Konstwi repons ou ak mo yo'),
+ m4: T('Réponds avec tes propres mots', 'Answer in your own words', 'Responde con tus propias palabras', 'Reponn ak pwòp mo ou yo'),
+ ok: T('Valider', 'Check', 'Comprobar', 'Verifye'), clr: T('Effacer', 'Clear', 'Borrar', 'Efase'), hint: T('Indice', 'Hint', 'Pista', 'Endis'),
+ ph: T('Écris ta réponse…', 'Write your answer…', 'Escribe tu respuesta…', 'Ekri repons ou…'), mic: T('Parler', 'Speak', 'Hablar', 'Pale'),
+ perfect: T('Parfait !', 'Perfect!', '¡Perfecto!', 'Pafè !'), good: T('Bien ! On peut aussi dire :', 'Good! You can also say:', '¡Bien! También se puede decir:', 'Byen ! Ou ka di tou :'),
+ close: T('Presque. Modèle :', 'Almost. Model:', 'Casi. Modelo:', 'Prèske. Modèl :'), order: T('Bons mots, mauvais ordre. Modèle :', 'Right words, wrong order. Model:', 'Palabras correctas, orden incorrecto. Modelo:', 'Bon mo, move lòd. Modèl :'),
+ trap: T('Attention au piège. Modèle :', 'Careful, a trap. Model:', 'Cuidado, es una trampa. Modelo:', 'Atansyon, se yon pèlen. Modèl :')
+};
+function x(k) { return X[k][nl()]; }
+function fill(str) { return String(str).replace(/\{name\}/g, (window.S && S.playerName) || 'Marc'); }
 
-window.LV_ROLES = { DEF: DEF, ORDER: ORDER, G: G, UI: UI, tl: tl, nl: nl, prog: prog, save: save, unlocked: unlocked, totalStars: totalStars, nextId: nextId, starsFor: starsFor, LEN: 6 };
+/* ───────── Évaluation des réponses libres (sans IA, tolérante aux accents, fautes légères, reformulations simples) ───────── */
+function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`´]/g, "'").replace(/[^a-z0-9'\s]/g, ' ').replace(/'/g, ' ').replace(/\s+/g, ' ').trim(); }
+function lev(a, b) { var m = a.length, n = b.length, d = [], i, j; for (i = 0; i <= m; i++) d[i] = [i]; for (j = 0; j <= n; j++) d[0][j] = j; for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+function tokMatch(a, b) { if (a === b) return true; var m = Math.max(a.length, b.length); if (m < 4) return false; var d = lev(a, b); return m <= 5 ? d <= 1 : 1 - d / m >= .78; }
+var FILL = 'bien sur tres alors aussi vous votre vos nous pour cela fait voici course sure very well here your you the this that for are have claro muy aqui tiene usted sus para estoy byen seten anpil tre pou nou'.split(' ');
+function content(toks) { var c = toks.filter(function (t) { return (t.length >= 4 || /\d/.test(t)) && FILL.indexOf(t) < 0; }); return c.length ? c : toks.filter(function (t) { return t.length >= 2; }); }
+function cands(ex, L) { return [fill(ex[1][L])].concat(((ex[3] && ex[3][L]) || []).map(fill)); }
+function stripName(s) { return s.replace(/\{name\}/g, ' '); }
+function judge(input, ex, L) {
+  var okS = fill(ex[1][L]), inN = norm(input);
+  if (!inN) return { r: 'wrong', credit: 0, model: okS };
+  var cs = cands(ex, L), i;
+  for (i = 0; i < cs.length; i++) if (norm(cs[i]) === inN) return { r: 'perfect', credit: 1, model: okS };
+  var inTok = inN.split(' '), okTok = norm(okS).split(' ');
+  var neg = norm(fill(ex[2][L])).split(' ').filter(function (t) { return t.length >= 4 && !okTok.some(function (o) { return tokMatch(o, t); }); });
+  if (neg.some(function (n) { return inTok.some(function (t) { return tokMatch(t, n); }); })) return { r: 'trap', credit: 0, model: okS };
+  var best = 0;
+  cs.forEach(function (c) {
+    var ct = content(norm(c).split(' ').filter(function (t) { return t !== norm((window.S && S.playerName) || 'Marc'); }));
+    if (!ct.length) return;
+    var hit = ct.filter(function (k) { return inTok.some(function (t) { return tokMatch(t, k); }); }).length;
+    best = Math.max(best, hit / ct.length);
+  });
+  if (best >= .66) return { r: 'good', credit: 1, model: okS };
+  if (best >= .5) return { r: 'close', credit: .5, model: okS };
+  return { r: 'wrong', credit: 0, model: okS };
+}
+function judgeStrict(sentence, ex, L) {
+  var okS = fill(ex[1][L]), n = norm(sentence), cs = cands(ex, L), i;
+  for (i = 0; i < cs.length; i++) if (norm(cs[i]) === n) return { r: 'perfect', credit: 1, model: okS };
+  var sortS = function (t) { return t.split(' ').sort().join(' '); };
+  for (i = 0; i < cs.length; i++) if (sortS(norm(cs[i])) === sortS(n)) return { r: 'order', credit: .5, model: okS };
+  return { r: 'wrong', credit: 0, model: okS };
+}
+function maskHint(str) { return str.split(' ').map(function (w) { return w.charAt(0) + w.slice(1).replace(/[^\s.,!?;:¡¿]/g, '·'); }).join(' '); }
+
+/* ───────── Progression : 4 paliers par rôle (découvrir → comprendre → construire → parler) ───────── */
+/* S.roles[id] = { p:[{s,b,t},{s,b,t},{s,b,t},{s,b,t}], rt } */
+var EMPTY = function () { return { s: 0, b: 0, t: 0 }; };
+function rec(id) {
+  if (!window.S) return { p: [EMPTY(), EMPTY(), EMPTY(), EMPTY()], rt: 0 };
+  if (!S.roles) S.roles = {};
+  var r = S.roles[id];
+  if (!r) return { p: [EMPTY(), EMPTY(), EMPTY(), EMPTY()], rt: 0 };
+  if (!r.p) r = S.roles[id] = { p: [{ s: r.stars || 0, b: r.best || 0, t: r.tries || 0 }, EMPTY(), EMPTY(), EMPTY()], rt: r.rt || 0 };
+  return r;
+}
+function palier(id, k) { return rec(id).p[k] || EMPTY(); }
+function savePal(id, k, v, rt) { if (!window.S) return; var r = rec(id); r.p[k] = v; if (rt) r.rt = rt; S.roles[id] = r; if (typeof window.saveGame === 'function') window.saveGame(); }
+function roleDone(id) { return palier(id, 0).s >= 1 && palier(id, 1).s >= 1; }
+function unlocked(id) { var i = ORDER.indexOf(id); return i <= 0 || roleDone(ORDER[i - 1]); }
+function palUnlocked(id, k) { return unlocked(id) && (k === 0 || palier(id, k - 1).s >= 1); }
+function recommended(id) { for (var k = 0; k < 4; k++) if (palUnlocked(id, k) && palier(id, k).s < 1) return k; return 3; }
+function bestOf(id) { var b = 0; for (var k = 0; k < 4; k++) b = Math.max(b, palier(id, k).b); return b; }
+function stepsDone() { var n = 0; ORDER.forEach(function (id) { for (var k = 0; k < 4; k++) if (palier(id, k).s >= 1) n++; }); return n; }
+function levelKey() { var n = stepsDone(); return n < 4 ? 'lvl0' : n < 14 ? 'lvl1' : 'lvl2'; }
+function nextId(id) { var i = ORDER.indexOf(id); return i >= 0 && i < ORDER.length - 1 ? ORDER[i + 1] : null; }
+function starsFor(c) { return c >= 6 ? 3 : c >= 5 ? 2 : c >= 3 ? 1 : 0; }
+
+window.LV_ROLES = { DEF: DEF, ORDER: ORDER, ZONES: ZONES, G: G, UI: UI, X: X, x: x, fill: fill, tl: tl, nl: nl, judge: judge, judgeStrict: judgeStrict, maskHint: maskHint, norm: norm,
+  palier: palier, savePal: savePal, unlocked: unlocked, palUnlocked: palUnlocked, recommended: recommended, bestOf: bestOf, stepsDone: stepsDone, levelKey: levelKey, nextId: nextId, starsFor: starsFor, roleDone: roleDone, LEN: 6, NPAL: 4 };
 })();

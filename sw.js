@@ -3,7 +3,7 @@
 //  • pages, scripts, styles : réseau d'abord (les mises à jour arrivent tout de suite), cache en secours hors-ligne
 //  • modèles 3D, icônes, polices : cache d'abord + rafraîchissement en arrière-plan (léger, rapide)
 //  • /api/* : jamais mis en cache
-const VERSION = 'lv-83ade48273';
+const VERSION = 'lv-92e80a8c3c';
 const PRECACHE = [
   "./",
   "./manifest.json",
