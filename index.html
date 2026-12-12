@@ -35,10 +35,6 @@
     /* ── Styles de secours critiques — s'appliquent avant le CSS externe ── */
     .screen { display:none; position:fixed; top:0; right:0; bottom:0; left:0; overflow-y:auto; background:#0a1b1f; flex-direction:column; }
     .screen.active { display:flex; }
-    #screen-village { overflow:hidden !important; display:none; flex-direction:column; height:100vh; height:100dvh; }
-    #screen-village.active { display:flex; }
-    #screen-village .village-canvas-wrap { flex:1 1 0; min-height:0; position:relative; overflow:hidden; }
-    #screen-village #villageCanvas { display:block; width:100% !important; height:100% !important; touch-action:none; }
     /* Welcome fallback */
     #screen-welcome { align-items:center; justify-content:flex-start; overflow-y:auto;
       background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,138,91,0.06) 0%, transparent 70%), #0a1b1f; }
@@ -196,16 +192,10 @@
 
     <div class="menu-grid">
 
-      <button type="button" class="menu-card wide" data-mode="village" onclick="goVillage()">
-        <span class="m-icon"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>
-        <span class="m-text"><span class="m-label" id="mb-village">Village</span><span class="m-desc" id="mb-village-d">Conversations IA + correcteur</span></span>
-        <span class="m-badge new">LIVE</span>
-      </button>
-
-      <button type="button" class="menu-card wide" data-mode="role" onclick="showScreen('screen-role')">
+            <button type="button" class="menu-card wide" data-mode="village" onclick="showScreen('screen-roles')">
         <span class="m-icon"><svg viewBox="0 0 24 24"><path d="M4 9h16l-1.5-4h-13z"/><path d="M5 9v10h14V9"/><path d="M9 19v-5h6v5"/></svg></span>
         <span class="m-text"><span class="m-label" id="mb-role">Commerçant</span><span class="m-desc" id="mb-role-d">Les clients viennent à toi</span></span>
-        <span class="m-badge new">NEW</span>
+        <span class="m-badge new">LIVE</span>
       </button>
 
       <button type="button" class="menu-card" data-mode="vocab" onclick="showScreen('screen-vocab');if(typeof ensureLearningBindings==='function')ensureLearningBindings();if(typeof loadVocab==='function')loadVocab(Object.keys(window.VOCAB||{})[0]||'verbes')">
@@ -271,9 +261,9 @@
 <!-- ================================================================
      ÉCRAN 3 — VILLAGE (canvas)
      ================================================================ -->
-<div class="screen" id="screen-village">
+<div class="screen" id="screen-roles">
 
-  <!-- HUD village -->
+  <!-- HUD (mêmes ids que l'ancien village : XP, série, stats, boutique…) -->
   <div class="village-hud">
     <span class="hud-pill" id="hudPlayer">👤</span>
     <span class="hud-pill" id="hudWeather">☀️</span>
@@ -285,7 +275,6 @@
     <div style="display:flex;gap:5px;flex-shrink:0;">
       <button class="hud-btn" onclick="showScreen('screen-menu')">← Menu</button>
       <button class="hud-btn" onclick="showDetailedStats()">📊</button>
-      <button class="hud-btn" onclick="if(window.LV_EXERCISES)window.LV_EXERCISES.openExercise()" title="Exercices">📚</button>
       <button class="hud-btn" onclick="showLeaderboard()">🏆</button>
       <button class="hud-btn" onclick="launchSurpriseMode()">⚡</button>
       <button class="hud-btn" onclick="openShop()">🏪</button>
@@ -293,13 +282,11 @@
     </div>
   </div>
 
-  <!-- Canvas + tooltip -->
-  <div class="village-canvas-wrap">
-    <canvas id="villageCanvas"></canvas>
-    <div class="loc-tooltip" id="locTooltip"></div>
-  </div>
+  <!-- Carte des rôles (rendue par js/role_map.js) -->
+  <div class="rm-wrap" id="rmWrap"></div>
 
-</div><!-- /#screen-village -->
+</div><!-- /#screen-roles -->
+<div class="screen" id="screen-role"></div>
 
 
 <!-- ================================================================
@@ -307,7 +294,7 @@
      ================================================================ -->
 <div class="screen" id="screen-location">
   <div class="u-header">
-    <button class="back-btn" onclick="showScreen('screen-village')">← Village</button>
+    <button class="back-btn" onclick="showScreen('screen-roles')">← Rôles</button>
     <div class="u-title" id="locTitle"></div>
     <span id="locWeather"></span>
   </div>
@@ -423,7 +410,7 @@
 <div class="screen" id="screen-cinema">
 
   <div class="u-header">
-    <button class="back-btn" onclick="cinemaStop();showScreen('screen-village')">← Village</button>
+    <button class="back-btn" onclick="cinemaStop();showScreen('screen-roles')">← Rôles</button>
     <div class="u-title" id="cinema-title">🎬 Cinéma</div>
     <span id="cinema-lang-badge" style="font-size:0.75rem;font-weight:700;color:#ff7eb6;background:rgba(255,126,182,0.1);border:1px solid rgba(255,126,182,0.25);padding:4px 12px;border-radius:999px;"></span>
   </div>
@@ -527,7 +514,7 @@
 <div class="screen" id="screen-quote"></div>
 <div class="screen" id="screen-onboarding"></div>
 <div class="screen" id="screen-wordgame"></div>
-<div class="screen" id="screen-role"></div>
+
 
 
 <!-- ================================================================
@@ -563,14 +550,12 @@
 <script src="vendor/three/three.min.js"></script>
 <script src="vendor/three/OrbitControls.js"></script>
 <script src="vendor/three/GLTFLoader.js"></script>
-<!-- Citoyens intelligents + rencontres ambiantes : chargés avant village_3d.js -->
-<script src="js/citizens.js"></script>
-<script src="js/ambient_dialogue.js"></script>
-<script src="js/village_3d.js"></script>
 
 <!-- 4. Dialogue — module unique (guidé + libre + voix) -->
 <script src="js/dialogue.js"></script>
+<script src="js/roles_data.js"></script>
 <script src="js/role_scene.js"></script>
+<script src="js/role_map.js"></script>
 
 <!-- 5. Modules additionnels -->
 <script src="js/alphabet.js"></script>

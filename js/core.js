@@ -140,6 +140,7 @@
   // curriculum_hooks.js, ajoutent leur propre enveloppe par-dessus).
   LV._show = function (id, opts) {
     opts = opts || {};
+    if (id === 'screen-village') id = 'screen-roles';   // l'ancien village est remplacé par la carte des rôles
     var target = document.getElementById(id);
     if (!target) { console.warn('showScreen: écran introuvable', id); return; }
     var prev = current;

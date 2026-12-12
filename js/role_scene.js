@@ -1,80 +1,36 @@
-// LinguaVillage — role_scene.js
-// Scène « Le commerçant » : le joueur tient un étal, les PNJ viennent à lui.
-// Les clients parlent la langue cible (S.targetLang) ; on choisit la bonne réponse.
-// Le temps de réflexion est mesuré (bonus si rapide). Écran : #screen-role.
-// Modèles : vendeur + clients = tes GLB (assets/models), fallback procédural si absent.
+// LinguaVillage — role_scene.js (moteur des niveaux « rôles »)
+// Un personnage = un niveau : tu incarnes le rôle, les clients viennent à toi et parlent la langue cible.
+// 6 clients par niveau ; 3 étoiles ; le niveau suivant se débloque dès 1 étoile.
+// Contenu : js/roles_data.js · Carte : js/role_map.js · Écran : #screen-role
 // ================================================================
 (function () {
 'use strict';
 var SCREEN = 'screen-role';
-var LANGS = ['fr', 'en', 'es', 'ht'];
+var D = window.LV_ROLES, DEF = D.DEF;
 var MAXL = 14;
 var FACE = 0;            // si les modèles GLB marchent « à reculons », mets Math.PI
-var CUST = ['baker', 'waiter', 'teacher', 'officeworker', 'busdriver'];
-
-/* ───────── Contenu : 6 échanges × 4 langues (client dit / bonne réponse / 2 mauvaises) ───────── */
-var EX = [
- { s:{fr:'Bonjour ! Je voudrais des mangues.',en:'Hi! I’d like some mangoes.',es:'¡Hola! Quisiera unos mangos.',ht:'Bonjou ! Mwen ta renmen kèk mango.'},
-   ok:{fr:'Bien sûr ! Voilà vos mangues.',en:'Of course! Here are your mangoes.',es:'¡Claro! Aquí tiene sus mangos.',ht:'Byen sèten ! Men mango yo.'},
-   b:[{fr:'Non, la boutique est fermée.',en:'No, the shop is closed.',es:'No, la tienda está cerrada.',ht:'Non, boutik la fèmen.'},
-      {fr:'Je ne parle pas du tout.',en:'I can’t speak at all.',es:'No hablo para nada.',ht:'Mwen pa pale ditou.'}] },
- { s:{fr:'Combien coûtent les bananes ?',en:'How much are the bananas?',es:'¿Cuánto cuestan los plátanos?',ht:'Konbyen bannann yo koute ?'},
-   ok:{fr:'Cinquante gourdes la main.',en:'Fifty gourdes a bunch.',es:'Cincuenta gourdes el racimo.',ht:'Senkant goud la men.'},
-   b:[{fr:'Je m’appelle Marc.',en:'My name is Mark.',es:'Me llamo Marcos.',ht:'Mwen rele Mak.'},
-      {fr:'Il est midi.',en:'It is noon.',es:'Es mediodía.',ht:'Li midi.'}] },
- { s:{fr:'Deux avocats, s’il vous plaît.',en:'Two avocados, please.',es:'Dos aguacates, por favor.',ht:'De zaboka, tanpri.'},
-   ok:{fr:'Voilà, deux avocats bien mûrs.',en:'Here you go, two ripe avocados.',es:'Aquí tiene, dos aguacates maduros.',ht:'Men yo, de zaboka byen mi.'},
-   b:[{fr:'Les oranges sont là-bas, en bas.',en:'The oranges are down there.',es:'Las naranjas están allá abajo.',ht:'Zoranj yo la a, anba.'},
-      {fr:'Bonne nuit, à demain !',en:'Good night, see you tomorrow!',es:'¡Buenas noches, hasta mañana!',ht:'Bonswa, a demen !'}] },
- { s:{fr:'Je vous dois combien ?',en:'How much do I owe you?',es:'¿Cuánto le debo?',ht:'Konbyen mwen dwe ou ?'},
-   ok:{fr:'Cela fait cent gourdes.',en:'That’s one hundred gourdes.',es:'Son cien gourdes.',ht:'Sa fè san goud.'},
-   b:[{fr:'Oui, c’est très bon.',en:'Yes, it’s very good.',es:'Sí, está muy bueno.',ht:'Wi, li bon anpil.'},
-      {fr:'Merci, je prends un taxi.',en:'Thanks, I’ll take a taxi.',es:'Gracias, tomaré un taxi.',ht:'Mèsi, mwen pran yon taksi.'}] },
- { s:{fr:'Est-ce que les fruits sont frais ?',en:'Is the fruit fresh?',es:'¿Las frutas están frescas?',ht:'Èske fwi yo fre ?'},
-   ok:{fr:'Oui, ils sont cueillis ce matin.',en:'Yes, picked this morning.',es:'Sí, las cogimos esta mañana.',ht:'Wi, yo keyi yo maten an.'},
-   b:[{fr:'Non, c’est un autobus.',en:'No, it’s a bus.',es:'No, es un autobús.',ht:'Non, se yon otobis.'},
-      {fr:'Je ne sais pas conduire.',en:'I can’t drive.',es:'No sé conducir.',ht:'Mwen pa konn kondi.'}] },
- { s:{fr:'Merci ! Bonne journée !',en:'Thanks! Have a nice day!',es:'¡Gracias! ¡Buen día!',ht:'Mèsi ! Bon jounen !'},
-   ok:{fr:'À vous aussi, à bientôt !',en:'You too, see you soon!',es:'¡Igualmente, hasta pronto!',ht:'Menm bagay pou ou, n a wè !'},
-   b:[{fr:'Je voudrais un café.',en:'I’d like a coffee.',es:'Quisiera un café.',ht:'Mwen ta renmen yon kafe.'},
-      {fr:'Combien coûte le pain ?',en:'How much is the bread?',es:'¿Cuánto cuesta el pan?',ht:'Konbyen pen an koute ?'}] }
-];
-var UI = {
- fr:{title:'Le commerçant',sub:'Marché de la plage',good:'Bien joué !',fast:'Rapide !',miss:'La bonne réponse :',lan:'lanternes',menu:'Commerçant',menud:'Les clients viennent à toi'},
- en:{title:'The vendor',sub:'Beach market',good:'Well done!',fast:'Fast!',miss:'The right answer:',lan:'lanterns',menu:'Vendor',menud:'Customers come to you'},
- es:{title:'El comerciante',sub:'Mercado de la playa',good:'¡Bien hecho!',fast:'¡Rápido!',miss:'La respuesta correcta:',lan:'faroles',menu:'Comerciante',menud:'Los clientes vienen a ti'},
- ht:{title:'Machann nan',sub:'Mache bò lanmè',good:'Bravo !',fast:'Rapid !',miss:'Bon repons lan :',lan:'lanp',menu:'Machann',menud:'Kliyan yo vin jwenn ou'}
-};
-var SPEAK = {fr:'fr-FR',en:'en-US',es:'es-ES',ht:'ht-HT'};
-function tl() { var t = window.S && S.targetLang; return LANGS.indexOf(t) >= 0 ? t : 'en'; }
-function nl() { var n = window.S && S.nativeLang; return LANGS.indexOf(n) >= 0 ? n : 'fr'; }
+var BACKROT = 0;         // idem pour les bâtiments GLB
+var CUST = ['baker', 'waiter', 'teacher', 'officeworker', 'busdriver', 'marketvendor'];
+var SPEAK = { fr: 'fr-FR', en: 'en-US', es: 'es-ES', ht: 'ht-HT' };
+var tl = D.tl, nl = D.nl;
 function rc(a) { return a[Math.floor(Math.random() * a.length)]; }
 function $(id) { return document.getElementById(id); }
+function shuffle(a) { return a.slice().sort(function () { return Math.random() - .5; }); }
 
-/* ───────── État ───────── */
-var built = false, running = false, failed = false;
+var built = false, running = false, failed = false, pending = null;
 var R, scene, cam, root, canvas, clk;
-var lan = 3, served = 0, rts = [], streak = 0, bag = [];
+var rid = null, run = null, stage = null, backG = null, curSign = null, oven = null, hsList = [], meBase = 0;
+var lan = 3, streak = 0;
 var timeMode = 0, TM = ['auto', 'gold', 'day', 'night'], TI = ['🕒', '🌅', '☀️', '🌙'];
 var tg, cur, skyU, sunL, hemi, sunDisc, sunGlow, winMats = [], lanMats = [], lanGl = [], lans = [], order = [];
 var palms = [], smoke = [], birds = [], dust, dg, seaP, seaB = [], chimPos, me;
-var cust = [], passers = [], active = null, spawnT = 1.5, passT = 4, lookY = 2.4, px = 0, py = 0;
-var cache = {}, GL = null;
+var cust = [], passers = [], active = null, spawnT = 1.5, passT = 4, lookY = 2.4, px = 0, py = 0, resultT = 0;
+var cache = {}, GL = null, loopId = 0;
 var T = {
  gold:{top:0x4d5fa8,bot:0xffb36b,fog:0xf2b184,sun:0xffa65a,si:1.7,sp:[-18,10,9],hs:0xffd2a8,hi:.7,lamp:.8,dp:[-.35,.13,-1]},
  day:{top:0x3d9bff,bot:0xcdeaff,fog:0xcfe6f2,sun:0xfff2d6,si:2,sp:[8,24,12],hs:0xdff0ff,hi:.85,lamp:0,dp:[.2,.5,-1]},
  night:{top:0x080e2c,bot:0x35305f,fog:0x241f45,sun:0x9db4ff,si:.4,sp:[-10,18,10],hs:0x5560a0,hi:.55,lamp:1.5,dp:[.3,.38,-1]}
 };
-
-function load() {
-  var sv = (window.S && S.role) || {};
-  lan = Math.max(3, Math.min(MAXL, sv.lan || 3)); served = sv.served || 0; rts = (sv.rts || []).slice(-10);
-}
-function persist() {
-  if (!window.S) return;
-  S.role = { lan: lan, served: served, rts: rts.slice(-10) };
-  if (typeof window.saveGame === 'function') window.saveGame();
-}
 
 /* ───────── Modèles GLB (fit = hauteur cible, base au sol, centré) ───────── */
 function fit(m, h) {
@@ -88,24 +44,24 @@ function fit(m, h) {
   var g = new THREE.Group(); g.add(m); g.userData.glb = true; return g;
 }
 function glb(name, h, cb) {
-  if (cache[name]) { cb(cache[name]); return; }
+  var key = name + '@' + h;
+  if (cache[key]) { cb(cache[key]); return; }
   if (!GL) GL = new THREE.GLTFLoader();
   GL.load('assets/models/' + name + '.glb', function (g) {
     try {
       g.scene.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      cache[name] = fit(g.scene, h); cb(cache[name]);
+      cache[key] = fit(g.scene, h); cb(cache[key]);
     } catch (e) { console.warn('role_scene GLB', name, e); cb(null); }
   }, undefined, function () { cb(null); });
 }
-function preload() {
-  glb('marketvendor', 1.95, function (g) {
-    if (g && me) { var p = me.position.clone(); scene.remove(me); me = g.clone(); me.position.copy(p); me.rotation.y = FACE; scene.add(me); }
-    var i = 0;
-    (function next() { if (i >= CUST.length) return; glb(CUST[i++], 1.9, function () { setTimeout(next, 300); }); })();
-  });
+function cached(name) { return cache[name + '@1.9']; }
+function preloadCustomers() {
+  var i = 0, list = CUST.filter(function (n) { return !rid || n !== DEF[rid].model; });
+  (function next() { if (i >= list.length) return; glb(list[i++], 1.9, function () { setTimeout(next, 300); }); })();
 }
 
-/* ───────── Construction de la scène ───────── */
+/* ───────── Briques de construction ───────── */
+var GTX;
 function M(c, o) { o = o || {}; return new THREE.MeshStandardMaterial({ color: c, roughness: .9, metalness: 0, flatShading: true, emissive: o.e || 0 }); }
 function add(g, geo, mat, x, y, z, sh) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (sh !== false) { m.castShadow = true; m.receiveShadow = true; } g.add(m); return m; }
 function BX(w, h, d) { return new THREE.BoxGeometry(w, h, d); }
@@ -159,12 +115,147 @@ function person(cloth, skin, hat) {
   g.userData = { l: [l1, l2], b: b, h: hd }; return g;
 }
 var SK = [0x8d5a3b, 0x6b4028, 0xa5693f, 0x5a3622], CL = [0xd62839, 0x1d4e9e, 0xf4d03f, 0x3aa76d, 0xffffff, 0xe86a8f, 0x7a4bc4];
+
 function actor() {
-  var n = rc(CUST);
-  if (cache[n]) return cache[n].clone();
+  var pool = CUST.filter(function (n) { return n !== DEF[rid].model && cached(n); });
+  if (pool.length && Math.random() < .85) return cached(rc(pool)).clone();
   return person(rc(CL), rc(SK), Math.random() < .35);
 }
 
+/* ───────── Décors par rôle (construits en code, autour de l’origine) ───────── */
+function drawSign() {
+  if (!curSign) return;
+  var d = DEF[rid], cx = curSign.cv.getContext('2d'), W = curSign.cv.width, H = curSign.cv.height;
+  cx.fillStyle = curSign.bg; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = curSign.fg; cx.font = 'bold 34px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.fillText(d.emoji + ' ' + d.sign[tl()], W / 2, H / 2 + 2);
+  curSign.tex.needsUpdate = true;
+}
+function signBoard(g, x, y, z, w, bg, fg) {
+  var cv = document.createElement('canvas'); cv.width = 320; cv.height = 80;
+  var tex = new THREE.CanvasTexture(cv);
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: tex }));
+  m.position.set(x, y, z); g.add(m);
+  curSign = { cv: cv, tex: tex, bg: bg || '#fff6e4', fg: fg || '#3a2418' };
+}
+function posts(g, pts, h, col) { pts.forEach(function (p) { add(g, CY(.07, .07, h, 6), M(col || 0x6b4a2a), p[0], h / 2, p[1]); }); }
+function stripes(g, c1, c2, y, z, w, n, len) {
+  for (var i = 0; i < n; i++) add(g, BX(w / n, .07, len), M(i % 2 ? c1 : c2), -w / 2 + w / n * (i + .5), y, z).rotation.x = .2;
+}
+var SETS = {
+ market: function (g) {
+  add(g, BX(3.8, 1, 1.3), M(0x9a6a3e), 0, .5, 0); add(g, BX(4, .12, 1.5), M(0xc89560), 0, 1.06, 0);
+  [[-1.95, -.85], [1.95, -.85]].forEach(function (p) { add(g, CY(.07, .07, 3.3, 6), M(0x6b4a2a), p[0], 1.65, p[1]); });
+  [[-1.95, .85], [1.95, .85]].forEach(function (p) { add(g, CY(.07, .07, 2.85, 6), M(0x6b4a2a), p[0], 1.42, p[1]); });
+  stripes(g, 0xd62839, 0x1d4e9e, 3.02, .2, 4.16, 8, 2.6);
+  signBoard(g, 0, 3.55, -.9, 2.2);
+  function crate(x, col, n, sc) { add(g, BX(.9, .45, .8), M(0xb98354), x, .23, 1.35); for (var q = 0; q < n; q++) { var f = add(g, SP(.17, 8, 6), M(col), x - .25 + (q % 3) * .25, .55 + (q > 5 ? .2 : 0), 1.15 + Math.floor(q / 3) % 2 * .3); f.scale.set(1, sc || 1, 1); } }
+  crate(-1.4, 0xf2a31b, 8); crate(0, 0x4d7a2a, 6, 1.2); crate(1.4, 0xf4d03f, 6, .8);
+ },
+ bakery: function (g) {
+  add(g, BX(4.2, 1, 1.3), M(0xb98354), 0, .5, 0); add(g, BX(4.4, .12, 1.5), M(0xf4ead6), 0, 1.06, 0);
+  add(g, BX(3.2, .7, .9), new THREE.MeshStandardMaterial({ color: 0xcfe9f2, transparent: true, opacity: .32, roughness: .1 }), 0, 1.47, .1, false);
+  for (var i = 0; i < 5; i++) { var b = add(g, CY(.1, .1, 1.1, 6), M(0xd9a24a), -1.2 + i * .6, 1.25, .15); b.rotation.x = Math.PI / 2; b.rotation.z = (i - 2) * .06; }
+  for (var j = 0; j < 3; j++) { var c = add(g, new THREE.TorusGeometry(.17, .07, 6, 10, Math.PI * 1.3), M(0xe0a040), -.8 + j * .8, 1.5, -.1); c.rotation.x = Math.PI / 2; }
+  posts(g, [[-2.1, -.8], [2.1, -.8]], 3.3); posts(g, [[-2.1, .85], [2.1, .85]], 2.85);
+  stripes(g, 0xf4ead6, 0xe8743b, 3.02, .2, 4.4, 8, 2.6);
+  signBoard(g, 0, 3.55, -.9, 2.4);
+  add(g, BX(1.4, 2, 1.2), M(0x8a4b3a), -3.4, 1, -.5);
+  oven = add(g, BX(.8, .6, .1), M(0x331100, { e: 0xff7a2a }), -3.4, .8, .12, false);
+  add(g, BX(.5, 1.2, .5), M(0x6a3a2c), -3.4, 2.6, -.6);
+  chimPos = new THREE.Vector3(-3.4, 3.3, -.6);
+  [-1.5, 0, 1.5].forEach(function (x, k) {
+    add(g, CY(.45, .38, .45, 10), M(0xc89a52), x, .23, 1.4);
+    for (var q = 0; q < 4; q++) { var s = add(g, CY(.06, .06, .9, 5), M(0xd9a24a), x - .15 + q * .1, .75, 1.4); s.rotation.z = (q - 1.5) * .12; }
+  });
+ },
+ cafe: function (g) {
+  add(g, BX(4, 1, 1), M(0x6b3a2a), 0, .5, 0); add(g, BX(4.2, .12, 1.2), M(0x9a6a3e), 0, 1.06, 0);
+  [1.7, 2.45].forEach(function (y, k) {
+    add(g, BX(3.6, .08, .4), M(0x6b4a2a), 0, y, -.7);
+    for (var i = 0; i < 8; i++) add(g, CY(.09, .09, .42, 6), M([0x2fa4c9, 0xd62839, 0x3aa76d, 0xf4c20d][(i + k) % 4]), -1.5 + i * .43, y + .25, -.7);
+  });
+  posts(g, [[-2.1, -.7], [2.1, -.7]], 3.1); stripes(g, 0xf4ead6, 0x2fa4c9, 3.0, -.1, 4.4, 8, 1.8);
+  signBoard(g, 0, 3.45, -.9, 2.2);
+  [-4.6, 4.6].forEach(function (x) {
+    add(g, CY(.7, .7, .06, 12), M(0xf4ead6), x, .85, 1.3); add(g, CY(.06, .06, .85, 6), M(0x333333), x, .42, 1.3);
+    add(g, CY(.04, .04, 2.3, 6), M(0x6b4a2a), x, 1.15, 1.3);
+    add(g, new THREE.ConeGeometry(1.4, .55, 8), M(x < 0 ? 0xd62839 : 0xf4c20d), x, 2.45, 1.3);
+    [-.95, .95].forEach(function (o) { add(g, CY(.25, .25, .5, 8), M(0x2d6f8f), x + o, .25, 1.3); });
+  });
+  add(g, BX(.9, 1.2, .1), M(0x1f4d3a), 2.9, 1.1, 1.7).rotation.y = -.3;
+  add(g, CY(.04, .04, .5, 5), M(0x6b4a2a), 2.9, .25, 1.7);
+ },
+ bus: function (g) {
+  var col = DEF.bus.color ? new THREE.Color(DEF.bus.color).getHex() : 0xf4c20d;
+  add(g, BX(7, .9, 2.3), M(col), 0, .55, 0); add(g, BX(7.2, .25, 2.5), M(col), 0, 2.85, 0);
+  posts(g, [[-3.4, 1.1], [-1.9, 1.1], [1.3, 1.1], [2.3, 1.1], [3.4, 1.1], [-3.4, -1.1], [3.4, -1.1]], 1.9, 0x555555);
+  g.children.slice(-7).forEach(function (p) { p.position.y = 1.9; });
+  add(g, BX(7, 1.7, .1), M(col), 0, 1.8, -1.1);
+  [-2.4, -.8, .8, 2.4].forEach(function (x) { add(g, BX(1, .6, .05), M(0x9fd3e8, { e: 0x3377aa }), x, 2.1, -1.04, false); });
+  [.6, 1.8, 3].forEach(function (x) { add(g, BX(.8, .5, .6), M(0x2d6f8f), x, 1.2, -.7); });
+  add(g, BX(6.8, .08, 2.1), M(0x444444), 0, 1.02, 0);
+  [-2.4, 2.4].forEach(function (x) { [1.15, -1.15].forEach(function (z) { var w = add(g, CY(.5, .5, .35, 12), M(0x222222), x, .5, z); w.rotation.x = Math.PI / 2; }); });
+  var wh = add(g, CY(.3, .3, .05, 12), M(0x222222), -2.6, 1.75, .25); wh.rotation.x = 1;
+  signBoard(g, 0, 3.15, 1.27, 2, '#1d4e9e', '#ffffff');
+  add(g, CY(.05, .05, 2.6, 6), M(0x555555), 4.9, 1.3, 1.7); add(g, CY(.4, .4, .05, 14), M(0x1d4e9e), 4.9, 2.7, 1.7).rotation.x = Math.PI / 2;
+ },
+ school: function (g) {
+  posts(g, [[-3.9, -1.1], [3.9, -1.1], [-3.9, 1.3], [3.9, 1.3]], 3.2);
+  var r1 = add(g, BX(8.6, .15, 2.1), M(0xb23a48), 0, 3.5, -.6); r1.rotation.x = -.2; var r2 = add(g, BX(8.6, .15, 2.1), M(0xb23a48), 0, 3.5, 1.1); r2.rotation.x = .2;
+  add(g, BX(3.4, 1.7, .12), M(0x1f4d3a), 0, 2, -1.15); add(g, BX(3.6, .08, .16), M(0xb98354), 0, 1.1, -1.12);
+  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; var c = cv.getContext('2d');
+  c.fillStyle = 'rgba(0,0,0,0)'; c.clearRect(0, 0, 256, 128); c.fillStyle = '#f4f4f4'; c.font = '30px sans-serif'; c.fillText('A B C  1 2 3', 14, 50); c.font = '26px sans-serif'; c.fillText('2 + 2 = 4', 14, 100);
+  var bd = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); bd.position.set(0, 2, -1.08); g.add(bd);
+  add(g, BX(2.6, .95, 1), M(0x9a6a3e), 0, .48, .1); add(g, BX(2.8, .1, 1.2), M(0xc89560), 0, 1, .1);
+  add(g, SP(.3, 12, 10), M(0x2d8fcf), .8, 1.4, .1); add(g, CY(.04, .04, .3, 5), M(0x333333), .8, 1.12, .1);
+  add(g, SP(.12, 8, 6), M(0xd62839), -.9, 1.16, .2);
+  [-3, 3].forEach(function (x) { add(g, BX(1.1, .1, .8), M(0xc89560), x, .8, 1.8); add(g, BX(1.1, .8, .05), M(0x9a6a3e), x, .4, 1.8); add(g, BX(.7, .08, .5), M(0x6b4a2a), x, .45, 2.4); });
+  signBoard(g, 0, 3.05, 1.45, 2.2);
+ },
+ office: function (g) {
+  posts(g, [[-3, -1], [3, -1], [-3, 1.3], [3, 1.3]], 3.1, 0xe8e0d0);
+  add(g, BX(6.8, .2, 2.7), M(0x5b3a8c), 0, 3.2, .15);
+  add(g, BX(3.8, 1.1, 1), M(0xe8e0d0), 0, .55, 0); add(g, BX(4, .1, 1.2), M(0x5b3a8c), 0, 1.15, 0);
+  add(g, BX(.9, .6, .08), M(0x111111, { e: 0x3377cc }), -.9, 1.7, -.15, false); add(g, BX(.2, .25, .15), M(0x333333), -.9, 1.3, -.1);
+  add(g, BX(.4, .1, .3), M(0x222222), .9, 1.25, .1);
+  add(g, CY(.22, .18, .3, 8), M(0xb98354), 1.5, 1.35, .1); add(g, SP(.32, 8, 6), M(0x2f9a3e), 1.5, 1.8, .1);
+  signBoard(g, 0, 3.7, .3, 2.4);
+  [-4.2, 4.2].forEach(function (x) {
+    add(g, CY(.05, .05, 4.4, 6), M(0xdddddd), x, 2.2, 0);
+    var f1 = add(g, BX(1, .3, .03), M(0x1d4e9e), x + .55, 4.1, 0, false), f2 = add(g, BX(1, .3, .03), M(0xd62839), x + .55, 3.8, 0, false);
+  });
+ }
+};
+var MEPOS = { bus: [-2.5, .95, -.1] };
+var BACKPOS = { bus: { x: -7, z: 1.6, hide: false, ry: 0.5 }, def: { x: 0, z: -7.4, hide: true, ry: 0 } };
+
+function setRole(id) {
+  rid = id; var d = DEF[id];
+  if (stage) scene.remove(stage); if (backG) { scene.remove(backG); backG = null; }
+  stage = new THREE.Group(); scene.add(stage); oven = null; curSign = null;
+  chimPos = hsList[2].userData.chim || new THREE.Vector3(11, 4, -5);
+  hsList[4].visible = true;
+  SETS[id](stage, d); drawSign();
+  var mp = MEPOS[id] || [0, 0, -.3]; meBase = mp[1];
+  if (me) scene.remove(me);
+  me = (cached(d.model) ? cached(d.model).clone() : person(0x1d4e9e, 0x7a4a2e, true));
+  me.position.set(mp[0], mp[1], mp[2]); me.rotation.y = FACE; scene.add(me);
+  glb(d.model, 1.95, function (g) {
+    if (!g || rid !== id) return; var p = me.position.clone(); scene.remove(me); me = g.clone(); me.position.copy(p); me.rotation.y = FACE; scene.add(me);
+  });
+  var bp = BACKPOS[id] || BACKPOS.def;
+  glb(d.back.name, d.back.h, function (g) {
+    if (!g || rid !== id) return;
+    backG = new THREE.Group(); var b = g.clone(); backG.add(b); backG.position.set(bp.x, 0, bp.z); backG.rotation.y = (bp.ry || 0) + BACKROT; scene.add(backG);
+    if (bp.hide) hsList[4].visible = false;
+  });
+  preloadCustomers();
+  var pr = D.prog(id); lan = 3 + Math.round(pr.best / D.LEN * (MAXL - 3)); showLans();
+}
+function showLans() { order.forEach(function (idx, rank) { lans[idx].visible = rank < lan; }); }
+
+/* ───────── Monde commun ───────── */
 function build() {
   var C = THREE.Color;
   R = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
@@ -186,28 +277,14 @@ function build() {
   GT = glowTex();
   sunDisc = new THREE.Mesh(new THREE.SphereGeometry(7, 16, 12), new THREE.MeshBasicMaterial({ fog: false })); scene.add(sunDisc);
   sunGlow = glow(0xffffff, 90, .8); scene.add(sunGlow);
-  function plane(w, h, col, y, z, rx) { var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M(col)); m.rotation.x = -Math.PI / 2; m.position.set(0, y, z); m.receiveShadow = true; scene.add(m); return m; }
+  function plane(w, h, col, y, z) { var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M(col)); m.rotation.x = -Math.PI / 2; m.position.set(0, y, z); m.receiveShadow = true; scene.add(m); return m; }
   plane(220, 44, 0x7db356, 0, 0); plane(220, 6.5, 0xdca46a, .02, 3.6); plane(220, 9, 0xf0d9a0, .01, -24.5);
   var seaG = new THREE.PlaneGeometry(320, 110, 44, 22);
   var sea = new THREE.Mesh(seaG, new THREE.MeshStandardMaterial({ color: 0x1fa7b8, roughness: .35, metalness: .1, flatShading: true })); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -.12, -83); scene.add(sea);
   seaP = seaG.attributes.position; for (var i = 0; i < seaP.count; i++) seaB.push([seaP.getX(i), seaP.getY(i)]);
   [[-70, -120, 26, 20], [40, -130, 34, 24], [110, -125, 22, 14]].forEach(function (a) { var h = new THREE.Mesh(new THREE.ConeGeometry(a[2], a[3], 6), M(0x3c7a55)); h.position.set(a[0], a[3] / 2 - 1, a[1]); scene.add(h); });
-  var hs = [house(-9.5, -4.5, 0x2fa4c9, 0xb23a48, 0xf4ead6, .08), house(-15.5, -2, 0xf2c14e, 0x2d6f8f, 0xd62839, -.06), house(10, -5, 0xe8743b, 0x2d6f8f, 0xf4ead6, -.07, true), house(16, -2.2, 0xe86a8f, 0x5b3a8c, 0xf4ead6, .05), house(0, -10.5, 0x7fcf8a, 0xb23a48, 0xf4ead6, 0)];
-  chimPos = hs[2].userData.chim || new THREE.Vector3(11, 4, -5);
+  hsList = [house(-9.5, -4.5, 0x2fa4c9, 0xb23a48, 0xf4ead6, .08), house(-15.5, -2, 0xf2c14e, 0x2d6f8f, 0xd62839, -.06), house(10, -5, 0xe8743b, 0x2d6f8f, 0xf4ead6, -.07, true), house(16, -2.2, 0xe86a8f, 0x5b3a8c, 0xf4ead6, .05), house(0, -10.5, 0x7fcf8a, 0xb23a48, 0xf4ead6, 0)];
   palms = [palm(-6, -12, 6.5, .18), palm(5.5, -13, 7.2, -.2), palm(-19, -8, 6, .25), palm(20, -8, 6.8, -.15), palm(-3, -19, 6, .1), palm(13, -17, 6.4, -.12)];
-  /* étal */
-  var st = new THREE.Group();
-  add(st, BX(3.8, 1, 1.3), M(0x9a6a3e), 0, .5, 0); add(st, BX(4, .12, 1.5), M(0xc89560), 0, 1.06, 0);
-  [[-1.95, -.85], [1.95, -.85], [-1.95, .85], [1.95, .85]].forEach(function (p, i) { add(st, CY(.07, .07, i < 2 ? 3.3 : 2.85, 6), M(0x6b4a2a), p[0], i < 2 ? 1.65 : 1.42, p[1]); });
-  for (var a = 0; a < 8; a++) add(st, BX(.52, .07, 2.6), M(a % 2 ? 0xd62839 : 0x1d4e9e), -1.82 + a * .52, 3.02, .2).rotation.x = .2;
-  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; var cx = cv.getContext('2d');
-  cx.fillStyle = '#fff6e4'; cx.fillRect(0, 0, 256, 64); cx.fillStyle = '#3a2418'; cx.font = 'bold 34px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('🥭 Machann', 128, 34);
-  var sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .55), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); sign.position.set(0, 3.55, -.9); st.add(sign);
-  function crate(x, col, n, sc2) { add(st, BX(.9, .45, .8), M(0xb98354), x, .23, 1.35); for (var q = 0; q < n; q++) { var f = add(st, SP(.17, 8, 6), M(col), x - .25 + (q % 3) * .25, .55 + (q > 5 ? .2 : 0), 1.15 + Math.floor(q / 3) % 2 * .3); f.scale.set(1, sc2 || 1, 1); } }
-  crate(-1.4, 0xf2a31b, 8); crate(0, 0x4d7a2a, 6, 1.2); crate(1.4, 0xf4d03f, 6, .8);
-  scene.add(st);
-  me = person(0x1d4e9e, 0x7a4a2e, true); me.position.set(0, 0, -.3); me.rotation.y = FACE; scene.add(me);
-  /* lanternes */
   [-12.6, 12.6].forEach(function (x) { var p = new THREE.Mesh(CY(.1, .12, 5.8, 6), M(0x6b4a2a)); p.position.set(x, 2.9, -1.4); p.castShadow = true; scene.add(p); });
   for (var n = 0; n < MAXL; n++) {
     var u = n / (MAXL - 1), x2 = -12.6 + 25.2 * u, y2 = 5.7 - 1.3 * (1 - Math.pow(2 * u - 1, 2));
@@ -218,7 +295,6 @@ function build() {
   var cp = []; for (var m2 = 0; m2 <= MAXL * 2; m2++) { var u2 = m2 / (MAXL * 2); cp.push(new THREE.Vector3(-12.6 + 25.2 * u2, 5.7 - 1.3 * (1 - Math.pow(2 * u2 - 1, 2)), -1.4)); }
   scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cp), new THREE.LineBasicMaterial({ color: 0x3a2418 })));
   order = lans.map(function (_, i) { return i; }).sort(function (a, b) { return Math.abs(a - 6.5) - Math.abs(b - 6.5); });
-  /* fumée, oiseaux, poussière */
   for (var s = 0; s < 10; s++) { var sm = new THREE.Mesh(SP(.4, 8, 6), new THREE.MeshBasicMaterial({ color: 0xe8e0d8, transparent: true, opacity: 0, depthWrite: false })); sm.userData.t = s / 10; scene.add(sm); smoke.push(sm); }
   for (var bI = 0; bI < 5; bI++) {
     var b = new THREE.Group(), bm = new THREE.MeshBasicMaterial({ color: 0x2a1f2d, side: THREE.DoubleSide });
@@ -230,35 +306,36 @@ function build() {
   for (var d = 0; d < 90; d++) { dp[d * 3] = (Math.random() - .5) * 34; dp[d * 3 + 1] = Math.random() * 8; dp[d * 3 + 2] = Math.random() * 14 - 4; }
   dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
   dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xffe2a8, size: .12, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(dust);
-  clk = new THREE.Clock(); showLans();
+  clk = new THREE.Clock();
 }
-function showLans() { order.forEach(function (idx, rank) { lans[idx].visible = rank < lan; }); }
 
 /* ───────── Interface ───────── */
-function avgRt() { return rts.length ? rts.reduce(function (a, b) { return a + b; }, 0) / rts.length : 0; }
+function avg(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; }
 function hud() {
-  var L = UI[nl()];
-  $('rsTitle').textContent = L.title; $('rsSub').textContent = L.sub;
+  if (!rid) return; var L = D.UI[nl()], d = DEF[rid];
+  $('rsTitle').textContent = d.emoji + ' ' + d.role[nl()]; $('rsSub').textContent = d.place[nl()];
   $('rsXp').textContent = ((window.S && S.xp) || 0) + ' XP';
-  $('rsBar').style.width = Math.round((lan - 3) / (MAXL - 3) * 100) + '%';
-  $('rsStat').textContent = lan + ' ' + L.lan + (rts.length ? ' · ⏱ ' + avgRt().toFixed(1).replace('.', ',') + ' s' : '') + (streak > 1 ? ' · 🔥 ' + streak : '');
+  var n = run ? run.served : 0; $('rsBar').style.width = Math.round(n / D.LEN * 100) + '%';
+  $('rsStat').textContent = (run ? L.client + ' ' + Math.min(n + (active ? 1 : 0), D.LEN) + '/' + D.LEN + ' · ✓ ' + run.correct : '') + (run && run.rts.length ? ' · ⏱ ' + avg(run.rts).toFixed(1).replace('.', ',') + ' s' : '') + (streak > 1 ? ' · 🔥 ' + streak : '');
 }
 function domBuild() {
   root = $(SCREEN);
   root.innerHTML =
     '<canvas id="rsCanvas"></canvas><div class="rs-vig"></div>' +
-    '<div class="rs-top"><div class="rs-row"><button type="button" class="rs-btn" id="rsBack" aria-label="Menu">←</button>' +
+    '<div class="rs-top"><div class="rs-row"><button type="button" class="rs-btn" id="rsBack" aria-label="Carte">←</button>' +
     '<div class="rs-title"><b id="rsTitle"></b><span id="rsSub"></span></div><span class="rs-chip" id="rsXp"></span>' +
     '<button type="button" class="rs-chip" id="rsTime" aria-label="Moment de la journée">🕒</button></div>' +
     '<div class="rs-prog"><i id="rsBar"></i></div><div class="rs-stat" id="rsStat"></div></div>' +
     '<div class="rs-sheet" id="rsSheet" hidden><div class="rs-say"><span id="rsSay"></span>' +
     '<button type="button" class="rs-mini" id="rsSpeak" aria-label="Écouter">🔊</button><button type="button" class="rs-mini" id="rsHint" aria-label="Traduction">?</button></div>' +
-    '<div class="rs-hint" id="rsHintTxt"></div><div class="rs-opts" id="rsOpts"></div><div class="rs-fb" id="rsFb"></div></div>';
+    '<div class="rs-hint" id="rsHintTxt"></div><div class="rs-opts" id="rsOpts"></div><div class="rs-fb" id="rsFb"></div></div>' +
+    '<div class="rs-result" id="rsRes" hidden><div class="rs-card"><div class="rs-big" id="rsResTitle"></div><div class="rs-stars" id="rsResStars"></div>' +
+    '<div class="rs-resstat" id="rsResStat"></div><div class="rs-resbtn" id="rsResBtns"></div></div></div>';
   canvas = $('rsCanvas');
-  $('rsBack').onclick = function () { showScreen('screen-menu'); };
+  $('rsBack').onclick = function () { showScreen('screen-roles'); };
   $('rsTime').onclick = function () { timeMode = (timeMode + 1) % 4; $('rsTime').textContent = TI[timeMode]; applyTime(); };
-  $('rsSpeak').onclick = function () { if (active) speak(EX[active.i].s[tl()]); };
-  $('rsHint').onclick = function () { if (active) $('rsHintTxt').textContent = EX[active.i].s[nl()]; };
+  $('rsSpeak').onclick = function () { if (active) speak(DEF[rid].ex[active.i][0][tl()]); };
+  $('rsHint').onclick = function () { if (active) $('rsHintTxt').textContent = DEF[rid].ex[active.i][0][nl()]; };
   root.addEventListener('pointermove', function (e) { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; });
 }
 function speak(txt) {
@@ -267,46 +344,68 @@ function speak(txt) {
 }
 function applyTime() {
   var m = TM[timeMode];
-  if (m === 'auto') { var h = new Date().getHours(); m = (h >= 7 && h < 16) ? 'day' : (h >= 16 && h < 19) || h === 6 ? 'gold' : 'night'; }
+  if (m === 'auto') { var h = new Date().getHours(); m = (h >= 7 && h < 16) ? 'day' : ((h >= 16 && h < 19) || h === 6) ? 'gold' : 'night'; }
   tg = T[m];
 }
 
-/* ───────── Clients et conversation ───────── */
-function nextEx() { if (!bag.length) { bag = EX.map(function (_, i) { return i; }).sort(function () { return Math.random() - .5; }); } return bag.pop(); }
+/* ───────── Niveau : déroulé d’une partie ───────── */
+function startRun() {
+  cust.forEach(function (c) { scene.remove(c.p); }); cust = []; active = null; streak = 0;
+  run = { i: 0, served: 0, order: shuffle([0, 1, 2, 3, 4, 5]), correct: 0, rts: [], fast: 0, done: false };
+  spawnT = 1.2; lookY = 2.4; $('rsSheet').hidden = true; $('rsRes').hidden = true; hud();
+}
 function spawn() {
-  var side = Math.random() < .5 ? -1 : 1, p = actor(); p.position.set(side * 21, 0, 4.5 + Math.random() * 1.2); scene.add(p);
-  cust.push({ p: p, s: 'in', t: 0, i: nextEx(), side: side, tx: (Math.random() * 2 - 1) * 2.6, tz: 3.2 + Math.random() * .5 });
+  var side = Math.random() < .5 ? -1 : 1, p = actor(); p.position.set(side * 14, 0, 4.5 + Math.random() * 1.2); scene.add(p);
+  cust.push({ p: p, s: 'in', t: 0, i: run.order[run.i++], side: side, tx: (Math.random() * 2 - 1) * 2.4, tz: 3.2 + Math.random() * .5 });
 }
 function ask(c) {
-  active = c; var L = tl(), e = EX[c.i];
-  var opts = [{ t: e.ok[L], ok: 1 }, { t: e.b[0][L] }, { t: e.b[1][L] }].sort(function () { return Math.random() - .5; });
-  $('rsSay').textContent = e.s[L]; $('rsHintTxt').textContent = ''; $('rsFb').textContent = ''; $('rsFb').className = 'rs-fb';
+  active = c; var L = tl(), e = DEF[rid].ex[c.i], G = D.G;
+  var gen = G[Math.floor(Math.random() * G.length)];
+  var opts = shuffle([{ t: e[1][L], ok: 1 }, { t: e[2][L] }, { t: gen[L] }]);
+  $('rsSay').textContent = e[0][L]; $('rsHintTxt').textContent = ''; $('rsFb').textContent = ''; $('rsFb').className = 'rs-fb';
   var box = $('rsOpts'); box.innerHTML = '';
   opts.forEach(function (o) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'rs-opt'; b.textContent = o.t;
-    b.onclick = function () { answer(c, o, b, opts); }; b.dataset.ok = o.ok ? '1' : ''; box.appendChild(b);
+    b.onclick = function () { answer(c, o, b); }; b.dataset.ok = o.ok ? '1' : ''; box.appendChild(b);
   });
-  $('rsSheet').hidden = false; c.t0 = performance.now(); lookY = .5;
-  speak(e.s[L]);
+  $('rsSheet').hidden = false; c.t0 = performance.now(); lookY = .5; hud();
+  speak(e[0][L]);
 }
 function answer(c, o, btn) {
   if (c.done) return; c.done = true;
-  var rt = (performance.now() - c.t0) / 1000, L = UI[nl()], fb = $('rsFb');
+  var rt = (performance.now() - c.t0) / 1000, L = D.UI[nl()], fb = $('rsFb');
   [].forEach.call($('rsOpts').children, function (b) { b.disabled = true; if (b.dataset.ok) b.classList.add('ok'); });
+  run.served++; run.rts.push(rt);
   if (o.ok) {
-    var fast = rt < 4; streak++; served++; rts.push(rt);
-    if (served % 2 === 0 && lan < MAXL) lan++;
-    showLans();
+    var fast = rt < 4; streak++; run.correct++; if (fast) run.fast++;
+    var pr = D.prog(rid); lan = Math.max(lan, 3 + Math.round(run.correct / D.LEN * (MAXL - 3))); showLans();
     if (typeof window.gainXP === 'function') window.gainXP(fast ? 15 : 10, btn);
     fb.textContent = '✓ ' + L.good + (fast ? ' ⚡ ' + L.fast : ''); fb.className = 'rs-fb good';
-    c.s = 'happy'; c.t = 0; persist();
+    c.s = 'happy'; c.t = 0;
   } else {
     btn.classList.add('bad'); streak = 0;
-    fb.textContent = L.miss + ' ' + EX[c.i].ok[tl()]; fb.className = 'rs-fb miss';
+    fb.textContent = L.miss + ' ' + DEF[rid].ex[c.i][1][tl()]; fb.className = 'rs-fb miss';
     c.s = 'sad'; c.t = 0;
   }
   hud();
-  setTimeout(function () { if (active === c) { $('rsSheet').hidden = true; active = null; lookY = 2.4; c.s = 'out'; } }, o.ok ? 1700 : 2800);
+  setTimeout(function () { if (active === c) { $('rsSheet').hidden = true; active = null; lookY = 2.4; c.s = 'out'; hud(); } }, o.ok ? 1700 : 2800);
+}
+function finish() {
+  run.done = true; var L = D.UI[nl()], stars = D.starsFor(run.correct), p = D.prog(rid), first = p.stars < 1 && stars >= 1;
+  var np = { stars: Math.max(p.stars, stars), best: Math.max(p.best, run.correct), tries: p.tries + 1, rt: avg(run.rts) };
+  D.save(rid, np);
+  var bonus = stars * 10 + (first ? 30 : 0); if (bonus && typeof window.gainXP === 'function') window.gainXP(bonus);
+  $('rsResTitle').textContent = stars >= 1 ? L.won : L.almost;
+  $('rsResStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+  $('rsResStat').textContent = run.correct + '/' + D.LEN + ' · ⏱ ' + avg(run.rts).toFixed(1).replace('.', ',') + ' s' + (run.fast ? ' · ⚡ ' + run.fast : '') + (bonus ? ' · +' + bonus + ' XP' : '');
+  var box = $('rsResBtns'); box.innerHTML = '';
+  function btn(label, fn, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = 'rs-opt ' + (cls || ''); b.textContent = label; b.onclick = fn; box.appendChild(b); }
+  var nx = D.nextId(rid);
+  if (stars >= 1 && nx && D.unlocked(nx)) btn('▶ ' + L.next + ' — ' + DEF[nx].role[nl()], function () { play(nx); }, 'rs-primary');
+  btn('↻ ' + L.replay, function () { startRun(); });
+  var d = DEF[rid]; if (d.ai && typeof window.openDialogue === 'function' && window.LOCATIONS) btn('💬 ' + L.chat, function () { try { openDialogue(d.ai.loc, d.ai.npc); } catch (e) { console.warn(e); } });
+  btn('🗺️ ' + L.map, function () { showScreen('screen-roles'); });
+  $('rsRes').hidden = false;
 }
 
 /* ───────── Boucle ───────── */
@@ -317,9 +416,9 @@ function walk(p, mv, t, n) {
   ud.l[0].rotation.x = mv ? Math.sin(t * 9) * .55 : 0; ud.l[1].rotation.x = mv ? -Math.sin(t * 9) * .55 : 0;
   ud.b.position.y = 1.05 + (mv ? Math.abs(Math.sin(t * 9)) * .05 : 0);
 }
-function frame() {
-  if (!running) return;
-  requestAnimationFrame(frame);
+function frame(my) {
+  if (!running || my !== loopId) return;
+  requestAnimationFrame(function () { frame(my); });
   var dt = Math.min(clk.getDelta(), .05), t = clk.elapsedTime, k = Math.min(1, dt * 2);
   cur.top.lerp(tg.top, k); cur.bot.lerp(tg.bot, k); cur.fog.lerp(tg.fog, k); cur.sun.lerp(tg.sun, k); cur.hs.lerp(tg.hs, k); cur.sp.lerp(tg.sp, k); cur.dp.lerp(tg.dp, k);
   cur.si += (tg.si - cur.si) * k; cur.hi += (tg.hi - cur.hi) * k; cur.lamp += (tg.lamp - cur.lamp) * k;
@@ -332,21 +431,26 @@ function frame() {
   for (var i = 0; i < seaP.count; i++) { var b = seaB[i]; seaP.setZ(i, Math.sin(b[0] * .13 + t * 1.1) * .28 + Math.cos(b[1] * .22 + t * 1.5) * .22); } seaP.needsUpdate = true;
   palms.forEach(function (p) { p.rotation.z = Math.sin(t * .8 + p.userData.ph) * .012; });
   smoke.forEach(function (m) { var u = m.userData; u.t = (u.t + dt * .14) % 1; m.position.set(chimPos.x + u.t * 1.6 + Math.sin(u.t * 6) * .2, chimPos.y + u.t * 4, chimPos.z); m.scale.setScalar(.5 + u.t * 1.8); m.material.opacity = Math.sin(u.t * Math.PI) * .35; });
+  if (oven) oven.material.emissiveIntensity = 1.1 + Math.sin(t * 6) * .35;
   birds.forEach(function (b) { var u = b.userData; u.a += dt * .35; b.position.set(Math.cos(u.a) * u.r, u.y + Math.sin(u.a * 2) * .6, -14 + Math.sin(u.a) * 8); b.rotation.y = -u.a; var f = Math.sin(t * 9 + u.a * 3) * .7; u.w1.rotation.z = f; u.w2.rotation.z = -f; });
   var dpA = dg.attributes.position; for (var d = 0; d < 90; d++) { var y = dpA.getY(d) + dt * .12; dpA.setY(d, y > 8 ? 0 : y); dpA.setX(d, dpA.getX(d) + Math.sin(t + d) * dt * .1); } dpA.needsUpdate = true;
   dust.material.opacity = .15 + Math.max(0, 1 - cur.lamp) * .4;
-  if (me.userData.glb) { me.position.y = Math.sin(t * 2) * .015; } else { me.userData.b.position.y = 1.05 + Math.sin(t * 2) * .02; me.userData.h.rotation.z = Math.sin(t * .9) * .08; }
+  if (me.userData.glb) { me.position.y = meBase + Math.sin(t * 2) * .015; } else { me.userData.b.position.y = 1.05 + Math.sin(t * 2) * .02; me.userData.h.rotation.z = Math.sin(t * .9) * .08; }
   /* clients */
-  spawnT -= dt; if (spawnT <= 0 && !cust.length) { spawn(); spawnT = 1.2; }
+  if (run && !run.done) {
+    spawnT -= dt;
+    if (spawnT <= 0 && !cust.some(function (c) { return c.s !== 'out'; }) && run.i < D.LEN) { spawn(); spawnT = 1; }
+    if (run.i >= D.LEN && !cust.length && run.served >= D.LEN) { finish(); }
+  }
   passT -= dt; if (passT <= 0 && passers.length < 2) { var sd = Math.random() < .5 ? -1 : 1, pp = actor(); pp.position.set(sd * 24, 0, 6.9 + Math.random() * .4); scene.add(pp); passers.push({ p: pp, d: -sd }); passT = 7 + Math.random() * 6; }
   for (var q = passers.length - 1; q >= 0; q--) { var ps = passers[q]; ps.p.position.x += ps.d * 1.7 * dt; ps.p.rotation.y = (ps.d > 0 ? Math.PI / 2 : -Math.PI / 2) + FACE; walk(ps.p, true, t, q); if (Math.abs(ps.p.position.x) > 25) { scene.remove(ps.p); passers.splice(q, 1); } }
   for (var n = cust.length - 1; n >= 0; n--) {
-    var c = cust[n], p = c.p, mv = false, sp = 2.3; c.t += dt;
+    var c = cust[n], p = c.p, mv = false, sp = 3.2; c.t += dt;
     if (c.s === 'in') { var dx = c.tx - p.position.x, dz = c.tz - p.position.z, dl = Math.hypot(dx, dz); if (dl < .15) { c.s = 'wait'; c.t = 0; p.rotation.y = Math.PI + FACE; ask(c); } else { p.position.x += dx / dl * sp * dt; p.position.z += dz / dl * sp * dt; p.rotation.y = Math.atan2(dx, dz) + FACE; mv = true; } }
     else if (c.s === 'wait') { p.rotation.y = Math.PI + FACE + Math.sin(t * 1.2 + n) * .12; }
     else if (c.s === 'happy') { p.position.y = Math.abs(Math.sin(c.t * 7)) * .35; }
     else if (c.s === 'sad') { p.rotation.z = Math.sin(c.t * 14) * .06 * Math.max(0, 1 - c.t / 1.2); }
-    else { var ox = c.side * 24, dx2 = ox - p.position.x; p.position.y = 0; p.rotation.z = 0; p.position.x += Math.sign(dx2) * sp * dt; p.position.z += (5 - p.position.z) * dt * .8; p.rotation.y = Math.atan2(dx2, 0) + FACE; mv = true; if (Math.abs(dx2) < .5) { scene.remove(p); cust.splice(n, 1); continue; } }
+    else { var ox = c.side * 17, dx2 = ox - p.position.x; p.position.y = 0; p.rotation.z = 0; p.position.x += Math.sign(dx2) * sp * dt; p.position.z += (5 - p.position.z) * dt * .8; p.rotation.y = Math.atan2(dx2, 0) + FACE; mv = true; if (Math.abs(dx2) < .5) { scene.remove(p); cust.splice(n, 1); continue; } }
     if (c.s === 'in' || c.s === 'out') walk(p, mv, t, n);
   }
   var asp = cam.aspect, bz = asp < 1 ? 21 : 15.5;
@@ -356,34 +460,33 @@ function frame() {
 }
 
 /* ───────── Ouverture / fermeture ───────── */
+function play(id) { pending = id; if (window.LV && LV.currentScreen && LV.currentScreen() === SCREEN) open(); else showScreen(SCREEN); }
 function open() {
   if (failed) return;
   try {
-    if (!built) { if (typeof THREE === 'undefined') throw new Error('THREE manquant'); load(); domBuild(); build(); built = true; applyTime(); preload(); addEventListener('resize', resize); }
-    applyTime(); hud(); resize(); setTimeout(resize, 120);
-    running = true; clk.getDelta(); lookY = 2.4; frame();
+    if (!built) { if (typeof THREE === 'undefined') throw new Error('THREE manquant'); domBuild(); build(); built = true; addEventListener('resize', resize); }
+    var id = pending || rid || D.ORDER[0]; pending = null;
+    if (!D.unlocked(id)) id = D.ORDER[0];
+    setRole(id); applyTime(); resize(); setTimeout(resize, 120);
+    startRun();
+    running = true; clk.getDelta(); frame(++loopId);
   } catch (e) {
     failed = true; console.error('role_scene', e);
-    (root || $(SCREEN)).innerHTML = '<div class="rs-fail">3D indisponible sur cet appareil.<br><button type="button" class="rs-opt" onclick="showScreen(\'screen-menu\')">← Menu</button></div>';
+    (root || $(SCREEN)).innerHTML = '<div class="rs-fail">3D indisponible sur cet appareil.<br><button type="button" class="rs-opt" onclick="showScreen(\'screen-roles\')">← Carte</button></div>';
   }
 }
 function close() {
   running = false; active = null;
   if (built) {
-    $('rsSheet').hidden = true;
+    $('rsSheet').hidden = true; $('rsRes').hidden = true;
     cust.forEach(function (c) { scene.remove(c.p); }); cust = [];
     passers.forEach(function (c) { scene.remove(c.p); }); passers = [];
   }
 }
-function labelMenu() { var L = UI[nl()], a = $('mb-role'), b = $('mb-role-d'); if (a) a.textContent = L.menu; if (b) b.textContent = L.menud; }
 function init() {
   if (!window.LV || !LV.on) return;
-  LV.on('screen', function (d) {
-    if (d.id === SCREEN) open();
-    else if (d.prev === SCREEN) close();
-    if (d.id === 'screen-menu') labelMenu();
-  });
+  LV.on('screen', function (d) { if (d.id === SCREEN) open(); else if (d.prev === SCREEN) close(); });
 }
 init();
-window.LV_ROLE = { open: function () { showScreen(SCREEN); } };
+window.LV_ROLE = { play: play, _state: function () { return { rid: rid, run: run, cust: cust.map(function (c) { return c.s + "@" + c.p.position.x.toFixed(1); }), running: running }; } };
 })();
