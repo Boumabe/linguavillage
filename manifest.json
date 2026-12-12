@@ -2,35 +2,63 @@
   "id": "./",
   "name": "LinguaVillage",
   "short_name": "LinguaVillage",
-  "description": "Apprendre les langues en explorant un village — IA conversationnelle, vocabulaire, grammaire et mini-jeux",
+  "description": "Apprends une langue en incarnant les habitants d'un village — français, English, español, kreyòl",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#071417",
-  "theme_color": "#071417",
-  "categories": ["education", "games"],
+  "background_color": "#2b2350",
+  "theme_color": "#2b2350",
+  "categories": [
+    "education",
+    "games"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
     {
-      "name": "Village",
-      "short_name": "Village",
-      "description": "Parler avec les habitants",
-      "url": "./?go=village",
-      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+      "name": "Carte",
+      "short_name": "Carte",
+      "description": "Continuer le village",
+      "url": "./?go=map",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
-      "name": "Vocabulaire",
-      "short_name": "Vocab",
-      "description": "Mots et cartes mémoire",
-      "url": "./?go=vocab",
-      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+      "name": "Réviser",
+      "short_name": "Réviser",
+      "description": "Revoir mes erreurs",
+      "url": "./?go=review",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

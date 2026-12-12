@@ -25,7 +25,7 @@ var timeMode = 0, TM = ['auto', 'gold', 'day', 'night'], TI = ['🕒', '🌅', '
 var tg, cur, skyU, sunL, hemi, sunDisc, sunGlow, winMats = [], lanMats = [], lanGl = [], lans = [], order = [];
 var palms = [], smoke = [], birds = [], dust, dg, seaP, seaB = [], chimPos, me;
 var cust = [], passers = [], active = null, spawnT = 1.5, passT = 4, lookY = 2.4, px = 0, py = 0, resultT = 0;
-var cache = {}, GL = null, loopId = 0;
+var cache = {}, GL = null, loopId = 0, reviewOrder = null, reviewMode = false, loadingThree = false;
 var T = {
  gold:{top:0x4d5fa8,bot:0xffb36b,fog:0xf2b184,sun:0xffa65a,si:1.7,sp:[-18,10,9],hs:0xffd2a8,hi:.7,lamp:.8,dp:[-.35,.13,-1]},
  day:{top:0x3d9bff,bot:0xcdeaff,fog:0xcfe6f2,sun:0xfff2d6,si:2,sp:[8,24,12],hs:0xdff0ff,hi:.85,lamp:0,dp:[.2,.5,-1]},
@@ -330,7 +330,7 @@ function r1(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
 function hud() {
   if (!rid) return; var L = D.UI[nl()], d = DEF[rid];
   $('rsTitle').textContent = d.emoji + ' ' + d.role[nl()];
-  $('rsSub').textContent = d.place[nl()] + ' · ' + tx('palier') + ' ' + (pal + 1) + ' · ' + tx('pal' + (pal + 1));
+  $('rsSub').textContent = d.place[nl()] + ' · ' + (run && run.review ? tx('review') : tx('palier') + ' ' + (pal + 1) + ' · ' + tx('pal' + (pal + 1)));
   $('rsXp').textContent = ((window.S && S.xp) || 0) + ' XP';
   var n = run ? run.served : 0; $('rsBar').style.width = Math.round(n / D.LEN * 100) + '%';
   $('rsStat').textContent = (run ? L.client + ' ' + Math.min(n + (active ? 1 : 0), D.LEN) + '/' + D.LEN + ' · ✓ ' + r1(run.correct) : '') + (run && run.rts.length ? ' · ⏱ ' + r1(avg(run.rts)) + ' s' : '') + (streak > 1 ? ' · 🔥 ' + streak : '');
@@ -373,15 +373,27 @@ function applyTime() {
 /* ───────── Niveau : déroulé d’un palier ───────── */
 function startRun() {
   cust.forEach(function (c) { scene.remove(c.p); }); cust = []; active = null; streak = 0;
-  run = { i: 0, served: 0, order: shuffle([0, 1, 2, 3, 4, 5]), correct: 0, rts: [], fast: 0, done: false };
+  run = { i: 0, served: 0, order: reviewOrder ? reviewOrder.slice() : shuffle([0, 1, 2, 3, 4, 5]), correct: 0, rts: [], fast: 0, done: false, review: reviewMode };
   spawnT = 1.2; lookY = 2.4; $('rsSheet').hidden = true; $('rsRes').hidden = true; hud();
 }
 function spawn() {
   var side = Math.random() < .5 ? -1 : 1, p = actor(); p.position.set(side * 14, 0, 4.5 + Math.random() * 1.2); scene.add(p);
   cust.push({ p: p, s: 'in', t: 0, i: run.order[run.i++], side: side, tx: (Math.random() * 2 - 1) * 2.4, tz: 3.2 + Math.random() * .5 });
 }
+function askName(c) {
+  var inp = $('rsInp'); $('rsOpts').hidden = true; $('rsBuild').hidden = true; $('rsType').hidden = false;
+  $('rsMode').textContent = tx('nameq'); inp.value = ''; inp.disabled = false; inp.placeholder = tx('nameph'); $('rsHb').hidden = true; $('rsMic').hidden = true;
+  $('rsGo').textContent = tx('ok'); $('rsGo').disabled = false;
+  function go() { var v = inp.value.trim().slice(0, 20); if (!v) return; window.S.playerName = v; if (typeof window.saveGame === 'function') window.saveGame(); ask(c); }
+  $('rsGo').onclick = go; inp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); go(); } };
+  setTimeout(function () { try { inp.focus(); } catch (err) {} }, 60);
+}
 function ask(c) {
   active = c; var L = tl(), e = DEF[rid].ex[c.i], m = MODES[pal];
+  if (rid === 'welcome' && c.i === 1 && window.S && !S.playerName) {
+    $('rsSay').textContent = D.fill(e[0][L]); $('rsHintTxt').textContent = m.tr ? D.fill(e[0][nl()]) : ''; $('rsFb').textContent = '';
+    $('rsSheet').hidden = false; lookY = .1; hud(); speak(D.fill(e[0][L])); askName(c); return;
+  }
   c.hints = 0; c.peek = false;
   $('rsSay').textContent = D.fill(e[0][L]); $('rsHintTxt').textContent = m.tr ? D.fill(e[0][nl()]) : '';
   $('rsFb').textContent = ''; $('rsFb').className = 'rs-fb';
@@ -419,7 +431,7 @@ function buildBank(c, e, L) {
 }
 function buildType(c, e, L) {
   $('rsType').hidden = false; var inp = $('rsInp'); inp.value = ''; inp.disabled = false; inp.placeholder = tx('ph');
-  $('rsHb').textContent = tx('hint'); $('rsGo').textContent = tx('ok'); $('rsMic').textContent = tx('mic'); $('rsHb').disabled = false; $('rsGo').disabled = false;
+  $('rsHb').hidden = false; $('rsHb').textContent = tx('hint'); $('rsGo').textContent = tx('ok'); $('rsMic').textContent = tx('mic'); $('rsHb').disabled = false; $('rsGo').disabled = false;
   function go() { if (c.done) return; var v = inp.value.trim(); if (!v) return; resolve(c, D.judge(v, e, L), $('rsGo')); }
   $('rsGo').onclick = go; inp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); go(); } };
   $('rsHb').onclick = function () { if (c.done) return; var okS = D.fill(e[1][L]); c.hints = (c.hints || 0) + 1; if (c.hints === 1) $('rsHintTxt').textContent = D.maskHint(okS); else { $('rsHintTxt').textContent = okS; c.hints = 2; } };
@@ -436,6 +448,7 @@ function resolve(c, res, btn) {
   run.served++; run.rts.push(rt);
   var cr = res.credit; if (cr > 0) { if (c.hints >= 2) cr *= .25; else if (c.hints === 1 || c.peek) cr *= .75; }
   run.correct += cr;
+  if (window.LV_REVIEW) { try { LV_REVIEW.note(rid, c.i, cr); } catch (err) {} }
   var xp = Math.round(m.xp * cr) + (cr >= 1 && rt < m.fast ? 5 : 0); if (cr >= 1 && rt < m.fast) run.fast++;
   if (xp > 0 && typeof window.gainXP === 'function') window.gainXP(xp, btn);
   if (cr >= .75) { streak++; } else { streak = 0; }
@@ -445,7 +458,19 @@ function resolve(c, res, btn) {
   c.s = cr > 0 ? 'happy' : 'sad'; c.t = 0; hud();
   setTimeout(function () { if (active === c) { $('rsSheet').hidden = true; active = null; lookY = 2.4; c.s = 'out'; hud(); } }, res.r === 'perfect' ? 1700 : 3000);
 }
+function finishReview() {
+  run.done = true; var L = D.UI[nl()], bonus = 10;
+  if (typeof window.gainXP === 'function') window.gainXP(bonus);
+  $('rsResTitle').textContent = tx('review') + ' ✓'; $('rsResStars').textContent = r1(run.correct) + '/' + D.LEN;
+  $('rsResStat').textContent = '⏱ ' + r1(avg(run.rts)) + ' s · +' + bonus + ' XP';
+  var box = $('rsResBtns'); box.innerHTML = '';
+  function btn(label, fn, cls) { var b = el('button', 'rs-opt ' + (cls || ''), label); b.type = 'button'; b.onclick = fn; box.appendChild(b); }
+  if (window.LV_REVIEW && LV_REVIEW.items().length) btn('↻ ' + tx('again'), function () { review(); }, 'rs-primary');
+  btn('🗺️ ' + L.map, function () { showScreen('screen-roles'); });
+  $('rsRes').hidden = false;
+}
 function finish() {
+  if (run.review) { finishReview(); return; }
   run.done = true; var L = D.UI[nl()], cor = run.correct, stars = D.starsFor(cor), id = rid, k = pal, old = D.palier(id, k), first = old.s < 1 && stars >= 1;
   D.savePal(id, k, { s: Math.max(old.s, stars), b: Math.max(old.b, Math.round(cor * 10) / 10), t: old.t + 1 }, avg(run.rts));
   var bonus = stars * 10 + (first ? 30 : 0); if (bonus && typeof window.gainXP === 'function') window.gainXP(bonus);
@@ -518,12 +543,29 @@ function frame(my) {
 }
 
 /* ───────── Ouverture / fermeture ───────── */
-function play(id, k) { pending = { id: id, k: k }; if (window.LV && LV.currentScreen && LV.currentScreen() === SCREEN) open(); else showScreen(SCREEN); }
+function review() {
+  var items = (window.LV_REVIEW && LV_REVIEW.items()) || [], by = {}, best = null;
+  items.forEach(function (e) { if (D.unlocked(e.r)) (by[e.r] = by[e.r] || []).push(e.i); });
+  Object.keys(by).forEach(function (r) { if (!best || by[r].length > by[best].length) best = r; });
+  if (!best) return false;
+  var ord = by[best].slice(0, 6), rest = shuffle([0, 1, 2, 3, 4, 5].filter(function (i) { return ord.indexOf(i) < 0; }));
+  while (ord.length < 6) ord.push(rest.shift());
+  play(best, D.palUnlocked(best, 1) ? 1 : 0, { order: shuffle(ord), review: true }); return true;
+}
+function play(id, k, opts) { pending = { id: id, k: k, opts: opts || null }; if (window.LV && LV.currentScreen && LV.currentScreen() === SCREEN) open(); else showScreen(SCREEN); }
+function loadThree(cb) {
+  if (loadingThree) return; loadingThree = true;
+  var r = $(SCREEN); if (r) r.innerHTML = '<div class="rs-fail">…</div>';
+  function add(src, next) { var s = document.createElement('script'); s.src = src; s.onload = next; s.onerror = function () { failed = true; loadingThree = false; if (r) r.innerHTML = '<div class="rs-fail">3D indisponible.<br><button type="button" class="rs-opt" onclick="showScreen(\'screen-roles\')">← Carte</button></div>'; }; document.head.appendChild(s); }
+  add('vendor/three/three.min.js', function () { add('vendor/three/GLTFLoader.js', function () { loadingThree = false; cb(); }); });
+}
 function open() {
   if (failed) return;
+  if (typeof THREE === 'undefined') { loadThree(function () { if (window.LV && LV.currentScreen && LV.currentScreen() === SCREEN) open(); }); return; }
   try {
     if (!built) { if (typeof THREE === 'undefined') throw new Error('THREE manquant'); domBuild(); build(); built = true; addEventListener('resize', resize); }
     var pd = pending; pending = null;
+    reviewOrder = pd && pd.opts && pd.opts.order || null; reviewMode = !!(pd && pd.opts && pd.opts.review);
     var id = (pd && pd.id) || rid || D.ORDER[0];
     if (!D.unlocked(id)) id = D.ORDER[0];
     var k = (pd && pd.k != null) ? pd.k : D.recommended(id);
@@ -549,5 +591,5 @@ function init() {
   LV.on('screen', function (d) { if (d.id === SCREEN) open(); else if (d.prev === SCREEN) close(); });
 }
 init();
-window.LV_ROLE = { play: play, _state: function () { return { rid: rid, run: run, cust: cust.map(function (c) { return c.s + "@" + c.p.position.x.toFixed(1); }), running: running }; } };
+window.LV_ROLE = { play: play, review: review, _state: function () { return { rid: rid, run: run, cust: cust.map(function (c) { return c.s + "@" + c.p.position.x.toFixed(1); }), running: running }; } };
 })();

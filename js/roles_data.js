@@ -232,6 +232,8 @@ var X = {
  ph: T('Écris ta réponse…', 'Write your answer…', 'Escribe tu respuesta…', 'Ekri repons ou…'), mic: T('Parler', 'Speak', 'Hablar', 'Pale'),
  perfect: T('Parfait !', 'Perfect!', '¡Perfecto!', 'Pafè !'), good: T('Bien ! On peut aussi dire :', 'Good! You can also say:', '¡Bien! También se puede decir:', 'Byen ! Ou ka di tou :'),
  close: T('Presque. Modèle :', 'Almost. Model:', 'Casi. Modelo:', 'Prèske. Modèl :'), order: T('Bons mots, mauvais ordre. Modèle :', 'Right words, wrong order. Model:', 'Palabras correctas, orden incorrecto. Modelo:', 'Bon mo, move lòd. Modèl :'),
+ review: T('Révision', 'Review', 'Repaso', 'Revizyon'), nameq: T('Pour répondre, écris d’abord ton prénom :', 'To answer, first write your name:', 'Para responder, escribe primero tu nombre:', 'Pou reponn, ekri non ou anvan :'),
+ nameph: T('Ton prénom…', 'Your name…', 'Tu nombre…', 'Non ou…'), again: T('Réviser encore', 'Review again', 'Repasar otra vez', 'Revize ankò'),
  trap: T('Attention au piège. Modèle :', 'Careful, a trap. Model:', 'Cuidado, es una trampa. Modelo:', 'Atansyon, se yon pèlen. Modèl :')
 };
 function x(k) { return X[k][nl()]; }
