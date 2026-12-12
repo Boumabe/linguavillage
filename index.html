@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="css/program_styles.css">
   <!-- Thème « Lagon » v3 : jetons de couleur, composants, dialogue, village — chargé EN DERNIER -->
   <link rel="stylesheet" href="css/theme_v3.css">
+  <link rel="stylesheet" href="css/role_scene.css">
 
   <style>
     /* ── Styles de secours critiques — s'appliquent avant le CSS externe ── */
@@ -94,10 +95,10 @@
         <div class="lang-tile" role="button" tabindex="0" data-native="ht"><span class="lf">🇭🇹</span><span class="ln">Kreyòl</span></div>
         <div class="lang-tile" role="button" tabindex="0" data-native="en"><span class="lf">🇬🇧</span><span class="ln">English</span></div>
         <div class="lang-tile" role="button" tabindex="0" data-native="es"><span class="lf">🇪🇸</span><span class="ln">Español</span></div>
-        <div class="lang-tile" role="button" tabindex="0" data-native="de"><span class="lf">🇩🇪</span><span class="ln">Deutsch</span></div>
-        <div class="lang-tile" role="button" tabindex="0" data-native="ru"><span class="lf">🇷🇺</span><span class="ln">Русский</span></div>
-        <div class="lang-tile" role="button" tabindex="0" data-native="zh"><span class="lf">🇨🇳</span><span class="ln">中文</span></div>
-        <div class="lang-tile" role="button" tabindex="0" data-native="ja"><span class="lf">🇯🇵</span><span class="ln">日本語</span></div>
+        <!-- langue masquée (à réactiver plus tard) <div class="lang-tile" role="button" tabindex="0" data-native="de"><span class="lf">🇩🇪</span><span class="ln">Deutsch</span></div> -->
+        <!-- langue masquée (à réactiver plus tard) <div class="lang-tile" role="button" tabindex="0" data-native="ru"><span class="lf">🇷🇺</span><span class="ln">Русский</span></div> -->
+        <!-- langue masquée (à réactiver plus tard) <div class="lang-tile" role="button" tabindex="0" data-native="zh"><span class="lf">🇨🇳</span><span class="ln">中文</span></div> -->
+        <!-- langue masquée (à réactiver plus tard) <div class="lang-tile" role="button" tabindex="0" data-native="ja"><span class="lf">🇯🇵</span><span class="ln">日本語</span></div> -->
       </div>
     </div>
 
@@ -115,10 +116,10 @@
         <div class="lang-tile" role="button" tabindex="0" data-lang="fr"><span class="lf">🇫🇷</span><span class="ln">Français</span></div>
         <div class="lang-tile" role="button" tabindex="0" data-lang="es"><span class="lf">🇪🇸</span><span class="ln">Español</span></div>
         <div class="lang-tile" role="button" tabindex="0" data-lang="ht"><span class="lf">🇭🇹</span><span class="ln">Kreyòl</span></div>
-        <div class="lang-tile" role="button" tabindex="0" data-lang="de"><span class="lf">🇩🇪</span><span class="ln">Deutsch</span></div>
-        <div class="lang-tile" role="button" tabindex="0" data-lang="ru"><span class="lf">🇷🇺</span><span class="ln">Русский</span></div>
-        <div class="lang-tile" role="button" tabindex="0" data-lang="zh"><span class="lf">🇨🇳</span><span class="ln">中文</span></div>
-        <div class="lang-tile" role="button" tabindex="0" data-lang="ja"><span class="lf">🇯🇵</span><span class="ln">日本語</span></div>
+        <!-- langue masquée (à réactiver plus tard) <div class="lang-tile" role="button" tabindex="0" data-lang="de"><span class="lf">🇩🇪</span><span class="ln">Deutsch</span></div> -->
+        <!-- langue masquée (à réactiver plus tard) <div class="lang-tile" role="button" tabindex="0" data-lang="ru"><span class="lf">🇷🇺</span><span class="ln">Русский</span></div> -->
+        <!-- langue masquée (à réactiver plus tard) <div class="lang-tile" role="button" tabindex="0" data-lang="zh"><span class="lf">🇨🇳</span><span class="ln">中文</span></div> -->
+        <!-- langue masquée (à réactiver plus tard) <div class="lang-tile" role="button" tabindex="0" data-lang="ja"><span class="lf">🇯🇵</span><span class="ln">日本語</span></div> -->
       </div>
     </div>
 
@@ -199,6 +200,12 @@
         <span class="m-icon"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>
         <span class="m-text"><span class="m-label" id="mb-village">Village</span><span class="m-desc" id="mb-village-d">Conversations IA + correcteur</span></span>
         <span class="m-badge new">LIVE</span>
+      </button>
+
+      <button type="button" class="menu-card wide" data-mode="role" onclick="showScreen('screen-role')">
+        <span class="m-icon"><svg viewBox="0 0 24 24"><path d="M4 9h16l-1.5-4h-13z"/><path d="M5 9v10h14V9"/><path d="M9 19v-5h6v5"/></svg></span>
+        <span class="m-text"><span class="m-label" id="mb-role">Commerçant</span><span class="m-desc" id="mb-role-d">Les clients viennent à toi</span></span>
+        <span class="m-badge new">NEW</span>
       </button>
 
       <button type="button" class="menu-card" data-mode="vocab" onclick="showScreen('screen-vocab');if(typeof ensureLearningBindings==='function')ensureLearningBindings();if(typeof loadVocab==='function')loadVocab(Object.keys(window.VOCAB||{})[0]||'verbes')">
@@ -520,6 +527,7 @@
 <div class="screen" id="screen-quote"></div>
 <div class="screen" id="screen-onboarding"></div>
 <div class="screen" id="screen-wordgame"></div>
+<div class="screen" id="screen-role"></div>
 
 
 <!-- ================================================================
@@ -562,6 +570,7 @@
 
 <!-- 4. Dialogue — module unique (guidé + libre + voix) -->
 <script src="js/dialogue.js"></script>
+<script src="js/role_scene.js"></script>
 
 <!-- 5. Modules additionnels -->
 <script src="js/alphabet.js"></script>

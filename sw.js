@@ -3,12 +3,13 @@
 //  • pages, scripts, styles : réseau d'abord (les mises à jour arrivent tout de suite), cache en secours hors-ligne
 //  • modèles 3D, icônes, polices : cache d'abord + rafraîchissement en arrière-plan (léger, rapide)
 //  • /api/* : jamais mis en cache
-const VERSION = 'lv-5f428d4b60';
+const VERSION = 'lv-9fb7903ad5';
 const PRECACHE = [
   "./",
   "./manifest.json",
   "./css/learning_styles.css",
   "./css/program_styles.css",
+  "./css/role_scene.css",
   "./css/styles_v2.css",
   "./css/theme_v3.css",
   "./css/world_styles.css",
@@ -41,6 +42,7 @@ const PRECACHE = [
   "./js/program.js",
   "./js/pwa.js",
   "./js/quote_v2.js",
+  "./js/role_scene.js",
   "./js/save.js",
   "./js/sound.js",
   "./js/sprites.js",

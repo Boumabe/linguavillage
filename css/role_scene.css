@@ -1,0 +1,29 @@
+/* LinguaVillage — role_scene.css : écran « Le commerçant » */
+#screen-role{position:relative;padding:0;overflow:hidden;background:#1b1020}
+#screen-role.active{display:block;height:100vh;height:100dvh}
+#screen-role canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.rs-vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 55%,rgba(20,8,24,.45) 100%)}
+.rs-top{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);background:rgba(255,246,230,.92);color:#3a2418;border-radius:16px;padding:8px 10px;backdrop-filter:blur(8px);z-index:5}
+.rs-row{display:flex;align-items:center;gap:8px}
+.rs-btn,.rs-chip{border:0;background:rgba(58,36,24,.1);color:#3a2418;border-radius:12px;font:700 13px/1 inherit;padding:9px 11px}
+.rs-title{flex:1;min-width:0;display:flex;flex-direction:column}
+.rs-title b{font-size:15px}.rs-title span{font-size:11px;opacity:.7}
+.rs-prog{height:6px;border-radius:3px;background:rgba(0,0,0,.14);margin:8px 0 4px;overflow:hidden}
+.rs-prog i{display:block;height:100%;width:0;background:#e8743b;transition:width .5s}
+.rs-stat{font-size:12px;font-weight:600}
+.rs-sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:rgba(255,248,236,.97);color:#3a2418;border-radius:22px 22px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 14px);box-shadow:0 -8px 30px rgba(0,0,0,.35);animation:rsUp .3s ease-out}
+.rs-sheet[hidden]{display:none}
+@keyframes rsUp{from{transform:translateY(40%);opacity:0}}
+.rs-say{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;line-height:1.25;margin-bottom:6px}
+.rs-say span{flex:1}
+.rs-mini{border:0;background:rgba(58,36,24,.1);color:#3a2418;width:38px;height:38px;border-radius:50%;font-size:16px;font-weight:700}
+.rs-hint{font-size:13px;opacity:.7;min-height:16px;margin-bottom:6px}
+.rs-opts{display:flex;flex-direction:column;gap:8px}
+.rs-opt{border:2px solid rgba(58,36,24,.15);background:#fff;color:#3a2418;border-radius:14px;padding:12px 14px;font:600 15px/1.25 inherit;text-align:left}
+.rs-opt:active{transform:scale(.98)}
+.rs-opt.ok{background:#dcf7c8;border-color:#5cb85c}
+.rs-opt.bad{background:#ffd9d6;border-color:#e0524a}
+.rs-opt:disabled{opacity:1}
+.rs-fb{min-height:20px;margin-top:8px;font-weight:700;font-size:14px}
+.rs-fb.good{color:#2e7d32}.rs-fb.miss{color:#b3261e}
+.rs-fail{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#fff;text-align:center;padding:24px}
