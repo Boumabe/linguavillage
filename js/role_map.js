@@ -1,6 +1,6 @@
 // LinguaVillage — role_map.js
-// Carte des rôles : 3 zones, chaque personnage = un niveau, 4 paliers par niveau
-// (découvrir → comprendre → construire → parler). Remplace l'ancien village.
+// Carte du village : 3 zones, 11 unités (un personnage = un lieu = un thème).
+// La progression suit la MÉMOIRE (révisions espacées), pas le simple passage : chaque phrase revient au bon moment.
 // Écran : #screen-roles. Compatibilité : goVillage() ouvre cette carte.
 // ================================================================
 (function () {
@@ -8,30 +8,26 @@
 var D = window.LV_ROLES, DEF = D.DEF, SCREEN = 'screen-roles';
 function $(i) { return document.getElementById(i); }
 function stars(n) { return '★'.repeat(n) + '☆'.repeat(3 - n); }
+function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
 
 function render() {
   var wrap = $('rmWrap'); if (!wrap) return;
-  var nlg = D.nl(), L = D.UI[nlg], tx = D.x, goal = null, html = '', idx = 0;
-  var total = D.ORDER.length * D.NPAL;
-  html += '<div class="rm-head"><b>' + L.title + '</b><span>' + L.sub + '</span><div class="rm-sums"><span class="rm-sum">' + tx('level') + ' : ' + tx(D.levelKey()) + '</span><span class="rm-sum">' + D.stepsDone() + '/' + total + ' ' + tx('steps') + '</span></div></div>';
+  var nlg = D.nl(), L = D.UI[nlg], tx = D.x, tot = D.totals(), sg = D.suggest(), html = '';
+  html += '<div class="rm-head"><b>' + L.title + '</b><span>' + L.sub + '</span><div class="rm-sums"><span class="rm-sum">' + tx('level') + ' : ' + tx(D.levelKey()) + '</span><span class="rm-sum">' + tot.mastered + '/' + tot.total + ' ' + tx('mastered') + '</span></div></div>';
+  html += '<div class="rm-today"><div class="rm-tt">' + tx('today') + '</div><div class="rm-ts">' + tot.due + ' ' + tx('due') + ' · ' + tot.left + ' ' + tx('newn') + '</div>';
+  if (sg) html += '<button type="button" class="rm-cta" data-id="' + sg.id + '">▶ ' + tx('cont') + ' — ' + (DEF[sg.id].title ? DEF[sg.id].title[nlg] : DEF[sg.id].role[nlg]) + '</button>';
+  else { var nd = D.dueLabel(D.nextDue()); html += '<div class="rm-ts">' + tx('allgood') + (nd ? ' · ' + tx('nextrev') + ' : ' + nd : '') + '</div>'; }
+  html += '</div>';
   D.ZONES.forEach(function (z, zi) {
     html += '<div class="rm-zone">' + tx('zone') + ' ' + (zi + 1) + ' · ' + tx(z.k) + '</div><div class="rm-path">';
-    z.ids.forEach(function (id) {
-      var d = DEF[id], un = D.unlocked(id), done = 0, sum = 0, k;
-      for (k = 0; k < D.NPAL; k++) { var p = D.palier(id, k); if (p.s >= 1) done++; sum += p.s; }
-      var st = !un ? 'lock' : (D.roleDone(id) ? 'done' : 'open');
-      if (!goal && st === 'open') goal = id;
-      var side = idx++ % 2 ? 'r' : 'l';
+    z.ids.forEach(function (id, k) {
+      var d = DEF[id], un = D.unlocked(id), s = D.stats(id), st = D.stars(id), state = !un ? 'lock' : (st >= 1 ? 'done' : 'open');
       var prev = D.ORDER[D.ORDER.indexOf(id) - 1];
-      var chips = '';
-      for (k = 0; k < D.NPAL; k++) {
-        var pu = D.palUnlocked(id, k), ps = D.palier(id, k).s;
-        chips += '<button type="button" class="rm-chip ' + (ps >= 1 ? 'done' : pu ? 'open' : 'lock') + '" data-id="' + id + '" data-k="' + k + '"' + (pu ? '' : ' disabled') + '><i>' + (ps >= 1 ? '★'.repeat(ps) : (k + 1)) + '</i><span>' + tx('pal' + (k + 1)) + '</span></button>';
-      }
-      html += '<div class="rm-node rm-' + st + (id === goal ? ' rm-next' : '') + ' ' + side + '" style="--c:' + d.color + '">' +
-        '<button type="button" class="rm-main" data-id="' + id + '"><span class="rm-badge">' + (st === 'lock' ? '🔒' : d.emoji) + '</span><span class="rm-info"><b>' + d.role[nlg] + '</b><small>' + d.place[nlg] + '</small>' +
-        (st === 'lock' ? '<em>' + L.locked + ' ' + DEF[prev].role[nlg] + '</em>' : '<span class="rm-stars">' + stars(Math.floor(sum / D.NPAL + .001)) + ' · ' + done + '/' + D.NPAL + '</span>') + '</span></button>' +
-        '<div class="rm-chips">' + chips + '</div></div>';
+      html += '<div class="rm-node rm-' + state + ' ' + (k % 2 ? 'r' : 'l') + '" style="--c:' + d.color + '"><button type="button" class="rm-main" data-id="' + id + '">' +
+        '<span class="rm-badge">' + (un ? d.emoji : '🔒') + '</span><span class="rm-info"><b>' + (d.title ? d.title[nlg] : d.role[nlg]) + '</b><small>' + d.role[nlg] + ' · ' + d.place[nlg] + '</small>' +
+        (un ? '<span class="rm-meter"><i style="width:' + pct(s.seen, s.n) + '%"></i><i class="m3" style="width:' + pct(s.b3, s.n) + '%"></i></span>' +
+          '<span class="rm-meta"><span class="rm-stars">' + stars(st) + '</span>' + (s.due ? '<em>' + s.due + ' ' + tx('due') + '</em>' : '') + (s.unseen ? '<span>' + s.unseen + ' ' + tx('newn') + '</span>' : '') + '</span>'
+          : '<em>' + L.locked + ' ' + (DEF[prev].title ? DEF[prev].title[nlg] : DEF[prev].role[nlg]) + '</em>') + '</span></button></div>';
     });
     html += '</div>';
   });
@@ -40,10 +36,10 @@ function render() {
     b.onclick = function () {
       var node = b.parentNode;
       if (node.classList.contains('rm-lock')) { node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); return; }
-      if (window.LV_ROLE) LV_ROLE.play(b.dataset.id, null);
+      if (window.LV_ROLE) LV_ROLE.play(b.dataset.id);
     };
   });
-  [].forEach.call(wrap.querySelectorAll('.rm-chip'), function (b) { b.onclick = function () { if (window.LV_ROLE) LV_ROLE.play(b.dataset.id, +b.dataset.k); }; });
+  var cta = wrap.querySelector('.rm-cta'); if (cta) cta.onclick = function () { if (window.LV_ROLE) LV_ROLE.play(cta.dataset.id); };
   var xp = $('hudXP'); if (xp && window.S) xp.textContent = (S.xp || 0) + ' XP';
 }
 function labelMenu() {

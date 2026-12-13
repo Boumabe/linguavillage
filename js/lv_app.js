@@ -27,7 +27,8 @@ var STR = {
  duo_msg: T('Viens apprendre une langue avec moi sur LinguaVillage !', 'Come learn a language with me on LinguaVillage!', '¡Ven a aprender un idioma conmigo en LinguaVillage!', 'Vin aprann yon lang avè m sou LinguaVillage !'),
  pf_title: T('Profil', 'Profile', 'Perfil', 'Pwofil'), pf_name: T('Ton prénom', 'Your name', 'Tu nombre', 'Non ou'), pf_learn: T('Langue apprise', 'Language you learn', 'Idioma que aprendes', 'Lang ou ap aprann'), pf_mine: T('Ma langue', 'My language', 'Mi idioma', 'Lang mwen'),
  pf_sound: T('Sons', 'Sounds', 'Sonidos', 'Son'), pf_on: T('Activés', 'On', 'Activados', 'Aktive'), pf_off: T('Coupés', 'Off', 'Silenciados', 'Koupe'),
- pf_streak: T('Série', 'Streak', 'Racha', 'Seri'), pf_steps: T('Paliers', 'Steps', 'Pasos', 'Palye'),
+ pf_pace: T('Nouveautés par jour', 'New phrases per day', 'Novedades por día', 'Nouvote chak jou'), pf_p8: T('Tranquille', 'Relaxed', 'Tranquilo', 'Dousman'), pf_p12: T('Normal', 'Normal', 'Normal', 'Nòmal'), pf_p20: T('Intense', 'Intense', 'Intenso', 'Entans'),
+ pf_streak: T('Série', 'Streak', 'Racha', 'Seri'), pf_steps: T('Maîtrisées', 'Mastered', 'Dominadas', 'Metrize'),
  pf_reset: T('Effacer ma progression', 'Erase my progress', 'Borrar mi progreso', 'Efase pwogrè mwen'), pf_reset2: T('Touche encore pour confirmer', 'Tap again to confirm', 'Toca otra vez para confirmar', 'Tape ankò pou konfime')
 };
 function nlg() { return LANGS.indexOf(S.nativeLang) >= 0 ? S.nativeLang : 'fr'; }
@@ -54,17 +55,6 @@ window.gainXP = function (n, elm) {
   if (!n) return; S.xp = (S.xp || 0) + n; touchDay();
   try { if (window.LV_SOUND) LV_SOUND.play('xp'); } catch (e) {}
   floatXP(elm, '+' + n); updateHud(); if (typeof window.saveGame === 'function') window.saveGame();
-};
-
-/* ───────── Révision : les erreurs reviennent (3 bonnes réponses d'affilée pour les effacer) ───────── */
-window.LV_REVIEW = {
-  note: function (role, i, cr) {
-    S.review = S.review || {}; var k = role + ':' + i, e = S.review[k];
-    if (cr < 1) S.review[k] = { r: role, i: i, ok: 0 };
-    else if (e) { e.ok++; if (e.ok >= 3) delete S.review[k]; }
-    if (typeof window.saveGame === 'function') window.saveGame();
-  },
-  items: function () { var a = []; for (var k in (S.review || {})) a.push(S.review[k]); return a.sort(function (x, y) { return x.ok - y.ok; }); }
 };
 
 /* ───────── Écran de démarrage : un seul geste ───────── */
@@ -96,13 +86,13 @@ function chooseTarget(l) {
 function renderReview() {
   var box = $('rvBody'); box.innerHTML = '';
   $('rvTitle').textContent = t('rv_title'); $('rvSub').textContent = t('rv_sub');
-  var items = LV_REVIEW.items(), tl = LANGS.indexOf(S.targetLang) >= 0 ? S.targetLang : 'en';
+  var items = D.dueItems(), tl = LANGS.indexOf(S.targetLang) >= 0 ? S.targetLang : 'en';
   var hero = el('div', 'lv-hero');
   if (items.length) {
     hero.appendChild(el('div', 'lv-small', t('rv_count'))); hero.appendChild(el('div', 'lv-big', String(items.length)));
     var go = el('button', 'lv-btn lv-primary', t('rv_go')); go.type = 'button'; go.onclick = function () { if (window.LV_ROLE) LV_ROLE.review(); }; hero.appendChild(go);
   } else {
-    hero.appendChild(el('div', 'lv-small', t('rv_empty')));
+    var nd = D.dueLabel(D.nextDue()); hero.appendChild(el('div', 'lv-small', t('rv_empty') + (nd ? ' — ' + D.x('nextrev') + ' : ' + nd : '')));
     var m = el('button', 'lv-btn lv-primary', t('rv_play')); m.type = 'button'; m.onclick = function () { showScreen('screen-roles'); }; hero.appendChild(m);
   }
   box.appendChild(hero);
@@ -111,9 +101,9 @@ function renderReview() {
     items.slice(0, 6).forEach(function (e) {
       var d = DEF[e.r], ex = d && d.ex[e.i]; if (!ex) return;
       var row = el('div', 'lv-row'), tx = el('div', 'lv-rowtxt');
-      tx.appendChild(el('b', '', D.fill(ex[0][tl]))); tx.appendChild(el('small', '', D.fill(ex[0][nlg()]) + ' · ' + d.role[nlg()]));
+      tx.appendChild(el('b', '', D.fill(ex[0][tl]))); tx.appendChild(el('small', '', D.fill(ex[0][nlg()]) + ' · ' + (d.title ? d.title[nlg()] : d.role[nlg()])));
       row.appendChild(tx); var dots = el('div', 'lv-dots');
-      for (var k = 0; k < 3; k++) dots.appendChild(el('i', k < e.ok ? 'on' : ''));
+      for (var k = 0; k < 6; k++) dots.appendChild(el('i', k < e.b ? 'on' : ''));
       row.appendChild(dots); box.appendChild(row);
     });
   }
@@ -135,11 +125,10 @@ function renderDuo() {
 }
 
 /* ───────── Profil ───────── */
-function stepsDone() { return D.stepsDone(); }
 function renderProfile() {
   var box = $('pfBody'); box.innerHTML = ''; $('pfTitle').textContent = t('pf_title');
   var stats = el('div', 'lv-stats');
-  [[(S.xp || 0), 'XP'], [streakNow(), t('pf_streak')], [stepsDone() + '/' + D.ORDER.length * D.NPAL, t('pf_steps')]].forEach(function (p) { var c = el('div', 'lv-stat'); c.appendChild(el('b', '', String(p[0]))); c.appendChild(el('small', '', p[1])); stats.appendChild(c); });
+  [[(S.xp || 0), 'XP'], [streakNow(), t('pf_streak')], [D.totals().mastered + '/' + D.totals().total, t('pf_steps')]].forEach(function (p) { var c = el('div', 'lv-stat'); c.appendChild(el('b', '', String(p[0]))); c.appendChild(el('small', '', p[1])); stats.appendChild(c); });
   box.appendChild(stats);
   box.appendChild(el('div', 'lv-h', t('pf_name')));
   var inp = el('input', 'lv-input'); inp.type = 'text'; inp.maxLength = 20; inp.value = S.playerName || ''; inp.autocomplete = 'off';
@@ -156,6 +145,8 @@ function renderProfile() {
     }); box.appendChild(row);
   }
   langRow(t('pf_learn'), 'targetLang'); langRow(t('pf_mine'), 'nativeLang');
+  box.appendChild(el('div', 'lv-h', t('pf_pace'))); var pr = el('div', 'lv-chips');
+  [8, 12, 20].forEach(function (n) { var b = el('button', 'lv-chip' + ((S.pace || 12) === n ? ' on' : ''), t('pf_p' + n) + ' · ' + n); b.type = 'button'; b.onclick = function () { S.pace = n; saveGame(); renderProfile(); }; pr.appendChild(b); }); box.appendChild(pr);
   box.appendChild(el('div', 'lv-h', t('pf_sound')));
   var on = !(window.LV_SOUND && LV_SOUND.isEnabled && !LV_SOUND.isEnabled());
   var sb = el('button', 'lv-chip on', on ? t('pf_on') : t('pf_off')); sb.type = 'button';

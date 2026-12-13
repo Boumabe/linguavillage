@@ -81,14 +81,14 @@
 .rm-sums{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 .rm-sums .rm-sum{margin-top:0}
 .rm-zone{color:#fff;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:20px auto 10px;max-width:520px;opacity:.9}
-.rm-node{flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px}
-.rm-node.r{flex-direction:column;text-align:left}
-.rm-main{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left}
+.rm-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left}
 .rm-node.r .rm-main{flex-direction:row-reverse;text-align:right}
-.rm-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.rm-chip{border:0;border-radius:12px;padding:7px 2px;background:rgba(58,36,24,.08);color:#3a2418;font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:44px}
-.rm-chip i{font-style:normal;font-weight:800;font-size:13px;color:#a86a00}
-.rm-chip span{font-size:11px;font-weight:700}
-.rm-chip.open{background:#ffe9c9}
-.rm-chip.done{background:#dcf7c8}
-.rm-chip.lock{opacity:.45}
+.rs-resnote{font-size:13px;color:#6b4a38;margin:-6px 0 12px;line-height:1.35}
+.rm-today{max-width:520px;margin:0 auto 6px;background:rgba(255,246,230,.96);color:#3a2418;border-radius:22px;padding:14px 16px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.rm-tt{font-weight:800;font-size:16px}.rm-ts{font-size:14px;color:#6b4a38;margin:2px 0 6px}
+.rm-cta{width:100%;min-height:52px;border:0;border-radius:16px;background:#c4511c;color:#fff;font:inherit;font-size:16px;font-weight:800;margin-top:6px}
+.rm-meter{display:block;position:relative;height:7px;border-radius:4px;background:rgba(58,36,24,.12);overflow:hidden;margin:6px 0 4px}
+.rm-meter i{position:absolute;left:0;top:0;bottom:0;background:rgba(196,81,28,.35)}
+.rm-meter i.m3{background:#2e7d32}
+.rm-meta{display:flex;gap:10px;align-items:center;font-size:12px;color:#6b4a38;flex-wrap:wrap}
+.rm-meta em{font-style:normal;font-weight:800;color:#c4511c}

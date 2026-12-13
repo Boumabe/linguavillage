@@ -205,48 +205,177 @@ DEF.welcome = {
   ]
 };
 
-var ORDER = ['welcome', 'market', 'bakery', 'cafe', 'bus', 'school', 'office'];
-var ZONES = [{ k: 'zone1', ids: ['welcome'] }, { k: 'zone2', ids: ['market', 'bakery', 'cafe'] }, { k: 'zone3', ids: ['bus', 'school', 'office'] }];
+/* ═══════════════ PROGRAMME : 11 unités, ~170 échanges, mémorisation espacée ═══════════════ */
 var LANGS = ['fr', 'en', 'es', 'ht'];
 function tl() { var t = window.S && S.targetLang; return LANGS.indexOf(t) >= 0 ? t : 'en'; }
 function nl() { var n = window.S && S.nativeLang; return LANGS.indexOf(n) >= 0 ? n : 'fr'; }
 
+/* Unités ajoutées : réutilisent une scène existante (scene) avec un autre thème */
+DEF.numbers = { scene: 'bus', emoji: '🔢', color: '#6a5acd', model: 'busdriver', back: { name: 'busstop', h: 3 }, role: T('Chauffeur de bus', 'Bus driver', 'Conductor de autobús', 'Chofè bis'), place: T('Arrêt de bus', 'Bus stop', 'Parada de autobús', 'Estasyon bis'), sign: T('Bus', 'Bus', 'Autobús', 'Bis'), ai: null, ex: [] };
+DEF.numbers2 = { scene: 'bus', emoji: '💯', color: '#4b3fa0', model: 'busdriver', back: { name: 'busstop', h: 3 }, role: T('Chauffeur de bus', 'Bus driver', 'Conductor de autobús', 'Chofè bis'), place: T('Arrêt de bus', 'Bus stop', 'Parada de autobús', 'Estasyon bis'), sign: T('Bus', 'Bus', 'Autobús', 'Bis'), ai: null, ex: [] };
+DEF.days = { scene: 'office', emoji: '📅', color: '#8a4a7e', model: 'officeworker', back: { name: 'mairie', h: 6.5 }, role: T('Réceptionniste', 'Receptionist', 'Recepcionista', 'Resepsyonis'), place: T('Mairie', 'Town hall', 'Ayuntamiento', 'Mari'), sign: T('Mairie', 'Town hall', 'Ayuntamiento', 'Mari'), ai: null, ex: [] };
+DEF.colors = { scene: 'market', emoji: '🎨', color: '#d4488f', model: 'marketvendor', back: { name: 'marketshop', h: 5.2 }, role: T('Vendeur', 'Seller', 'Vendedor', 'Vandè'), place: T('Boutique du marché', 'Market shop', 'Tienda del mercado', 'Boutik mache a'), sign: T('Marché', 'Market', 'Mercado', 'Mache'), ai: null, ex: [] };
+var TITLES = {
+ welcome: T('Salutations et présentation', 'Greetings and introductions', 'Saludos y presentaciones', 'Salitasyon ak prezantasyon'),
+ numbers: T('Les chiffres de 1 à 10', 'Numbers 1 to 10', 'Los números del 1 al 10', 'Chif 1 rive 10'),
+ days: T('Les jours de la semaine', 'Days of the week', 'Los días de la semana', 'Jou nan semèn nan'),
+ colors: T('Les couleurs', 'Colors', 'Los colores', 'Koulè yo'),
+ numbers2: T('Les nombres jusqu’à 100', 'Numbers up to 100', 'Los números hasta 100', 'Nonb jiska 100'),
+ market: T('Fruits et légumes', 'Fruit and vegetables', 'Frutas y verduras', 'Fwi ak legim'),
+ bakery: T('Pains et gâteaux', 'Bread and cakes', 'Panes y pasteles', 'Pen ak gato'),
+ cafe: T('Boissons et repas', 'Drinks and meals', 'Bebidas y comidas', 'Bwason ak manje'),
+ bus: T('Lieux et transports', 'Places and transport', 'Lugares y transporte', 'Kote ak transpò'),
+ school: T('Le matériel de classe', 'School supplies', 'Material escolar', 'Materyèl klas'),
+ office: T('Papiers et démarches', 'Papers and procedures', 'Papeles y trámites', 'Papye ak demach')
+};
+for (var tk in TITLES) DEF[tk].title = TITLES[tk];
+
+/* Lexique : chaque ligne = emoji + 4 langues (« indéfini|défini » pour les noms) */
+function LA(rows) { return rows.map(function (r) { var o = { em: r[0], a: {}, d: {} }; LANGS.forEach(function (l, k) { var p = r[k + 1].split('|'); o.a[l] = p[0]; o.d[l] = p[1]; }); return o; }); }
+function LW(rows, key) { return rows.map(function (r) { var o = { em: r[0] }; o[key] = {}; LANGS.forEach(function (l, k) { o[key][l] = r[k + 1]; }); return o; }); }
+var LEX = {
+ fruits: LA([
+  ['🥭', 'des mangues|les mangues', 'some mangoes|the mangoes', 'unos mangos|los mangos', 'kèk mango|mango yo'],
+  ['🍌', 'des bananes|les bananes', 'some bananas|the bananas', 'unos plátanos|los plátanos', 'kèk bannann|bannann yo'],
+  ['🥑', 'des avocats|les avocats', 'some avocados|the avocados', 'unos aguacates|los aguacates', 'kèk zaboka|zaboka yo'],
+  ['🍊', 'des oranges|les oranges', 'some oranges|the oranges', 'unas naranjas|las naranjas', 'kèk zoranj|zoranj yo'],
+  ['🍅', 'des tomates|les tomates', 'some tomatoes|the tomatoes', 'unos tomates|los tomates', 'kèk tomat|tomat yo'],
+  ['🧅', 'des oignons|les oignons', 'some onions|the onions', 'unas cebollas|las cebollas', 'kèk zoyon|zoyon yo'],
+  ['🍍', 'un ananas|l’ananas', 'a pineapple|the pineapple', 'una piña|la piña', 'yon anana|anana a'],
+  ['🥕', 'des carottes|les carottes', 'some carrots|the carrots', 'unas zanahorias|las zanahorias', 'kèk kawòt|kawòt yo'],
+  ['🍚', 'du riz|le riz', 'some rice|the rice', 'un poco de arroz|el arroz', 'yon ti diri|diri a'],
+  ['🌱', 'des haricots|les haricots', 'some beans|the beans', 'unos frijoles|los frijoles', 'kèk pwa|pwa yo']]),
+ bakery: LA([
+  ['🥖', 'une baguette|la baguette', 'a baguette|the baguette', 'una baguette|la baguette', 'yon bagèt|bagèt la'],
+  ['🍞', 'du pain|le pain', 'some bread|the bread', 'un poco de pan|el pan', 'yon ti pen|pen an'],
+  ['🥐', 'des croissants|les croissants', 'some croissants|the croissants', 'unos cruasanes|los cruasanes', 'kèk kwasan|kwasan yo'],
+  ['🎂', 'un gâteau|le gâteau', 'a cake|the cake', 'un pastel|el pastel', 'yon gato|gato a'],
+  ['🍪', 'des biscuits|les biscuits', 'some cookies|the cookies', 'unas galletas|las galletas', 'kèk biskwit|biskwit yo'],
+  ['🥧', 'une tarte|la tarte', 'a pie|the pie', 'una tarta|la tarta', 'yon tat|tat la'],
+  ['🍩', 'des beignets|les beignets', 'some doughnuts|the doughnuts', 'unas rosquillas|las rosquillas', 'kèk beyen|beyen yo'],
+  ['🧁', 'une brioche|la brioche', 'a brioche|the brioche', 'una brioche|la brioche', 'yon brioch|brioch la']]),
+ cafe: LA([
+  ['🍊', 'un jus d’orange|le jus d’orange', 'an orange juice|the orange juice', 'un jugo de naranja|el jugo de naranja', 'yon ji zoranj|ji zoranj lan'],
+  ['💧', 'de l’eau|l’eau', 'some water|the water', 'un poco de agua|el agua', 'yon ti dlo|dlo a'],
+  ['☕', 'un café|le café', 'a coffee|the coffee', 'un café|el café', 'yon kafe|kafe a'],
+  ['🍵', 'un thé|le thé', 'a tea|the tea', 'un té|el té', 'yon te|te a'],
+  ['🥛', 'du lait|le lait', 'some milk|the milk', 'un poco de leche|la leche', 'yon ti lèt|lèt la'],
+  ['🍲', 'une soupe|la soupe', 'a soup|the soup', 'una sopa|la sopa', 'yon soup|soup la'],
+  ['🥗', 'une salade|la salade', 'a salad|the salad', 'una ensalada|la ensalada', 'yon salad|salad la'],
+  ['🐟', 'du poisson|le poisson', 'some fish|the fish', 'un poco de pescado|el pescado', 'yon ti pwason|pwason an'],
+  ['🥪', 'un sandwich|le sandwich', 'a sandwich|the sandwich', 'un sándwich|el sándwich', 'yon sandwich|sandwich la']]),
+ school: LA([
+  ['✏️', 'un crayon|le crayon', 'a pencil|the pencil', 'un lápiz|el lápiz', 'yon kreyon|kreyon an'],
+  ['📓', 'un cahier|le cahier', 'a notebook|the notebook', 'un cuaderno|el cuaderno', 'yon kaye|kaye a'],
+  ['📖', 'un livre|le livre', 'a book|the book', 'un libro|el libro', 'yon liv|liv la'],
+  ['🖊️', 'un stylo|le stylo', 'a pen|the pen', 'un bolígrafo|el bolígrafo', 'yon plim|plim nan'],
+  ['🧽', 'une gomme|la gomme', 'an eraser|the eraser', 'una goma|la goma', 'yon gonm|gonm lan'],
+  ['📏', 'une règle|la règle', 'a ruler|the ruler', 'una regla|la regla', 'yon règ|règ la'],
+  ['🎒', 'un cartable|le cartable', 'a school bag|the school bag', 'una mochila|la mochila', 'yon sak lekòl|sak lekòl la'],
+  ['✂️', 'des ciseaux|les ciseaux', 'some scissors|the scissors', 'unas tijeras|las tijeras', 'yon sizo|sizo a']]),
+ office: LA([
+  ['📄', 'un formulaire|le formulaire', 'a form|the form', 'un formulario|el formulario', 'yon fòm|fòm lan'],
+  ['📘', 'un passeport|le passeport', 'a passport|the passport', 'un pasaporte|el pasaporte', 'yon paspò|paspò a'],
+  ['📜', 'un acte de naissance|l’acte de naissance', 'a birth certificate|the birth certificate', 'un acta de nacimiento|el acta de nacimiento', 'yon ekstrè nesans|ekstrè nesans lan'],
+  ['🆔', 'une carte d’identité|la carte d’identité', 'an ID card|the ID card', 'un documento de identidad|el documento de identidad', 'yon kat idantite|kat idantite a'],
+  ['📷', 'une photo|la photo', 'a photo|the photo', 'una foto|la foto', 'yon foto|foto a'],
+  ['✍️', 'une signature|la signature', 'a signature|the signature', 'una firma|la firma', 'yon siyati|siyati a'],
+  ['📑', 'une copie|la copie', 'a copy|the copy', 'una copia|la copia', 'yon kopi|kopi a'],
+  ['🏅', 'un certificat|le certificat', 'a certificate|the certificate', 'un certificado|el certificado', 'yon sètifika|sètifika a']]),
+ places: LW([
+  ['🏖️', 'à la plage', 'to the beach', 'a la playa', 'nan plaj la'], ['🏪', 'au marché', 'to the market', 'al mercado', 'nan mache a'],
+  ['🏫', 'à l’école', 'to the school', 'a la escuela', 'nan lekòl la'], ['🏥', 'à l’hôpital', 'to the hospital', 'al hospital', 'nan lopital la'],
+  ['🏦', 'à la banque', 'to the bank', 'al banco', 'nan bank la'], ['🏛️', 'à la mairie', 'to the town hall', 'al ayuntamiento', 'nan mari a'],
+  ['✈️', 'à l’aéroport', 'to the airport', 'al aeropuerto', 'nan ayewopò a'], ['🏙️', 'au centre-ville', 'downtown', 'al centro de la ciudad', 'nan sant vil la']], 'to'),
+ n1: LW([['1️⃣', 'un', 'one', 'uno', 'youn'], ['2️⃣', 'deux', 'two', 'dos', 'de'], ['3️⃣', 'trois', 'three', 'tres', 'twa'], ['4️⃣', 'quatre', 'four', 'cuatro', 'kat'], ['5️⃣', 'cinq', 'five', 'cinco', 'senk'],
+  ['6️⃣', 'six', 'six', 'seis', 'sis'], ['7️⃣', 'sept', 'seven', 'siete', 'sèt'], ['8️⃣', 'huit', 'eight', 'ocho', 'wit'], ['9️⃣', 'neuf', 'nine', 'nueve', 'nèf'], ['🔟', 'dix', 'ten', 'diez', 'dis']], 'w'),
+ n2: LW([['🔢', 'onze', 'eleven', 'once', 'onz'], ['🔢', 'douze', 'twelve', 'doce', 'douz'], ['🔢', 'quinze', 'fifteen', 'quince', 'kenz'], ['🔢', 'vingt', 'twenty', 'veinte', 'ven'], ['🔢', 'trente', 'thirty', 'treinta', 'trant'],
+  ['🔢', 'quarante', 'forty', 'cuarenta', 'karant'], ['🔢', 'cinquante', 'fifty', 'cincuenta', 'senkant'], ['🔢', 'soixante', 'sixty', 'sesenta', 'swasant'], ['💯', 'cent', 'one hundred', 'cien', 'san']], 'w'),
+ days: LW([['📅', 'lundi', 'Monday', 'lunes', 'lendi'], ['📅', 'mardi', 'Tuesday', 'martes', 'madi'], ['📅', 'mercredi', 'Wednesday', 'miércoles', 'mèkredi'], ['📅', 'jeudi', 'Thursday', 'jueves', 'jedi'],
+  ['📅', 'vendredi', 'Friday', 'viernes', 'vandredi'], ['📅', 'samedi', 'Saturday', 'sábado', 'samdi'], ['📅', 'dimanche', 'Sunday', 'domingo', 'dimanch']], 'w'),
+ colors: LW([['🔴', 'rouge', 'red', 'rojo', 'wouj'], ['🔵', 'bleu', 'blue', 'azul', 'ble'], ['🟢', 'vert', 'green', 'verde', 'vèt'], ['🟡', 'jaune', 'yellow', 'amarillo', 'jòn'], ['⚪', 'blanc', 'white', 'blanco', 'blan'],
+  ['⚫', 'noir', 'black', 'negro', 'nwa'], ['🟠', 'orange', 'orange', 'naranja', 'zoranj'], ['🌸', 'rose', 'pink', 'rosa', 'woz'], ['🟣', 'violet', 'purple', 'morado', 'vyolèt']], 'w')
+};
+/* Modèles de phrases : { say, ok } avec {x} = mot de l’unité ; sk/ok = forme utilisée (a, d, w, to) */
+function P(sk, ok, say, okS) { return { sk: sk, ok: ok, say: say, okT: okS }; }
+var PAT = {
+ want: P('a', 'd', T('Je voudrais {x}, s’il vous plaît.', 'I’d like {x}, please.', 'Quisiera {x}, por favor.', 'Mwen ta renmen {x}, tanpri.'), T('Voilà {x}.', 'Here you go: {x}.', 'Aquí tiene {x}.', 'Men {x}.')),
+ have: P('a', 'a', T('Vous avez {x} ?', 'Do you have {x}?', '¿Tienen {x}?', 'Èske nou gen {x} ?'), T('Oui, nous avons {x}.', 'Yes, we have {x}.', 'Sí, tenemos {x}.', 'Wi, nou gen {x}.')),
+ order: P('a', 'a', T('Je prendrai {x}.', 'I’ll have {x}.', 'Tomaré {x}.', 'M ap pran {x}.'), T('Très bien, {x}.', 'Very well, {x}.', 'Muy bien, {x}.', 'Trè byen, {x}.')),
+ need: P('a', 'd', T('Il me faut {x}, s’il vous plaît.', 'I need {x}, please.', 'Necesito {x}, por favor.', 'Mwen bezwen {x}, tanpri.'), T('Voilà {x}.', 'Here you go: {x}.', 'Aquí tiene {x}.', 'Men {x}.')),
+ lend: P('a', 'd', T('Pouvez-vous me prêter {x} ?', 'Could you lend me {x}?', '¿Me puede prestar {x}?', 'Èske ou ka prete m {x} ?'), T('Bien sûr, voilà {x}.', 'Of course, here you go: {x}.', 'Claro, aquí tiene {x}.', 'Byen sèten, men {x}.')),
+ ticket: P('to', 'to', T('Un ticket {x}, s’il vous plaît.', 'A ticket {x}, please.', 'Un boleto {x}, por favor.', 'Yon tikè pou ale {x}, tanpri.'), T('Voilà un ticket {x}.', 'Here’s a ticket {x}.', 'Aquí tiene un boleto {x}.', 'Men yon tikè pou ale {x}.')),
+ goes: P('to', 'to', T('Ce bus va {x} ?', 'Does this bus go {x}?', '¿Este autobús va {x}?', 'Èske bis sa a ale {x} ?'), T('Oui, il va {x}.', 'Yes, it goes {x}.', 'Sí, va {x}.', 'Wi, li ale {x}.')),
+ line: P('w', 'w', T('Prenez le bus numéro {x}.', 'Take bus number {x}.', 'Tome el autobús número {x}.', 'Pran bis nimewo {x} la.'), T('Bus numéro {x}, merci !', 'Bus number {x}, thanks!', '¡Autobús número {x}, gracias!', 'Bis nimewo {x}, mèsi !')),
+ money: P('w', 'w', T('Tu as {x} gourdes ?', 'Do you have {x} gourdes?', '¿Tienes {x} gourdes?', 'Èske ou gen {x} goud ?'), T('Oui, j’ai {x} gourdes.', 'Yes, I have {x} gourdes.', 'Sí, tengo {x} gourdes.', 'Wi, mwen gen {x} goud.')),
+ meet: P('w', 'w', T('On se voit {x} ?', 'Shall we meet on {x}?', '¿Nos vemos el {x}?', 'N a wè {x} ?'), T('D’accord, à {x} !', 'Okay, see you on {x}!', '¡De acuerdo, hasta el {x}!', 'Dakò, n a wè {x} !')),
+ free: P('w', 'w', T('Tu es libre {x} ?', 'Are you free on {x}?', '¿Estás libre el {x}?', 'Èske ou lib {x} ?'), T('Oui, je suis libre {x}.', 'Yes, I’m free on {x}.', 'Sí, estoy libre el {x}.', 'Wi, mwen lib {x}.')),
+ color: P('w', 'w', T('Je voudrais le {x}, s’il vous plaît.', 'I’d like the {x} one, please.', 'Quisiera el {x}, por favor.', 'Mwen ta renmen sa ki {x} a, tanpri.'), T('Voilà le {x}.', 'Here is the {x} one.', 'Aquí tiene el {x}.', 'Men sa ki {x} a.')),
+ busColor: P('w', 'w', T('C’est un bus {x} ?', 'Is it a {x} bus?', '¿Es un autobús {x}?', 'Èske se yon bis {x} ?'), T('Oui, c’est un bus {x}.', 'Yes, it’s a {x} bus.', 'Sí, es un autobús {x}.', 'Wi, se yon bis {x}.'))
+};
+function expand(uid, pat, items, idxs) {
+  idxs.forEach(function (i) {
+    var X = items[i], Y = items[(i + 3) % items.length], say = {}, ok = {}, bad = {}, req = {};
+    if (Y === X) Y = items[(i + 1) % items.length];
+    LANGS.forEach(function (l) {
+      say[l] = pat.say[l].replace('{x}', X[pat.sk][l]); ok[l] = pat.okT[l].replace('{x}', X[pat.ok][l]); bad[l] = pat.okT[l].replace('{x}', Y[pat.ok][l]); req[l] = X[pat.ok][l];
+    });
+    var e = [say, ok, bad]; e.em = X.em; e.req = req; DEF[uid].ex.push(e);
+  });
+}
+function range(a, b) { var r = []; for (var i = a; i < b; i++) r.push(i); return r; }
+expand('numbers', PAT.line, LEX.n1, range(0, 10)); expand('numbers', PAT.money, LEX.n1, range(1, 6));
+expand('numbers2', PAT.line, LEX.n2, range(0, 9)); expand('numbers2', PAT.money, LEX.n2, range(0, 5));
+expand('days', PAT.meet, LEX.days, range(0, 7)); expand('days', PAT.free, LEX.days, range(0, 4));
+expand('colors', PAT.color, LEX.colors, range(0, 9)); expand('colors', PAT.busColor, LEX.colors, range(0, 5));
+expand('market', PAT.want, LEX.fruits, range(0, 10)); expand('market', PAT.have, LEX.fruits, range(0, 5));
+expand('bakery', PAT.want, LEX.bakery, range(1, 8)); expand('bakery', PAT.have, LEX.bakery, range(0, 4));
+expand('cafe', PAT.order, LEX.cafe, range(0, 9)); expand('cafe', PAT.have, LEX.cafe, range(0, 3));
+expand('bus', PAT.ticket, LEX.places, range(0, 8)); expand('bus', PAT.goes, LEX.places, range(0, 4));
+expand('school', PAT.lend, LEX.school, range(0, 8)); expand('school', PAT.have, LEX.school, range(0, 3));
+expand('office', PAT.need, LEX.office, range(0, 8)); expand('office', PAT.have, LEX.office, range(0, 3));
+
+var ORDER = ['welcome', 'numbers', 'days', 'colors', 'numbers2', 'market', 'bakery', 'cafe', 'bus', 'school', 'office'];
+var ZONES = [{ k: 'zone1', ids: ['welcome', 'numbers', 'days', 'colors', 'numbers2'] }, { k: 'zone2', ids: ['market', 'bakery', 'cafe'] }, { k: 'zone3', ids: ['bus', 'school', 'office'] }];
+ORDER.forEach(function (id) { DEF[id].ex.forEach(function (e, i) { e.id = id + ':' + i; }); });
+
 var UI = {
- fr: { title: 'Les rôles du village', sub: 'Chaque personnage est un niveau à conquérir', won: 'Palier réussi !', almost: 'Presque ! Réessaie', replay: 'Rejouer', next: 'Rôle suivant', map: 'Carte', chat: 'Parler librement avec l’IA', client: 'Client', locked: 'Termine d’abord :', go: 'Jouer', stars: 'étoiles', good: 'Bien joué !', fast: 'Rapide !', miss: 'La bonne réponse :', lan: 'lanternes', menud: 'Apprends pas à pas, en parlant' },
- en: { title: 'Village roles', sub: 'Each character is a level to conquer', won: 'Step complete!', almost: 'Almost! Try again', replay: 'Replay', next: 'Next role', map: 'Map', chat: 'Chat freely with the AI', client: 'Customer', locked: 'Finish first:', go: 'Play', stars: 'stars', good: 'Well done!', fast: 'Fast!', miss: 'The right answer:', lan: 'lanterns', menud: 'Learn step by step, by speaking' },
- es: { title: 'Los roles del pueblo', sub: 'Cada personaje es un nivel por conquistar', won: '¡Paso superado!', almost: '¡Casi! Inténtalo de nuevo', replay: 'Repetir', next: 'Siguiente rol', map: 'Mapa', chat: 'Hablar libremente con la IA', client: 'Cliente', locked: 'Termina primero:', go: 'Jugar', stars: 'estrellas', good: '¡Bien hecho!', fast: '¡Rápido!', miss: 'La respuesta correcta:', lan: 'faroles', menud: 'Aprende paso a paso, hablando' },
- ht: { title: 'Wòl vilaj la', sub: 'Chak pèsonaj se yon nivo pou konkeri', won: 'Palye reyisi !', almost: 'Prèske ! Eseye ankò', replay: 'Rejwe', next: 'Pwochen wòl', map: 'Kat', chat: 'Pale lib ak IA a', client: 'Kliyan', locked: 'Fini anvan :', go: 'Jwe', stars: 'zetwal', good: 'Bravo !', fast: 'Rapid !', miss: 'Bon repons lan :', lan: 'lanp', menud: 'Aprann pa etap, ap pale' }
+ fr: { title: 'Le village', sub: 'Chaque personnage t’apprend de nouvelles phrases', client: 'Client', locked: 'Termine d’abord :', go: 'Jouer', good: 'Bien joué !', fast: 'Rapide !', miss: 'La bonne réponse :', map: 'Carte', next: 'Unité suivante', replay: 'Encore une séance', chat: 'Parler librement avec l’IA', menud: 'Apprends pas à pas, en parlant' },
+ en: { title: 'The village', sub: 'Each character teaches you new phrases', client: 'Customer', locked: 'Finish first:', go: 'Play', good: 'Well done!', fast: 'Fast!', miss: 'The right answer:', map: 'Map', next: 'Next unit', replay: 'Another session', chat: 'Chat freely with the AI', menud: 'Learn step by step, by speaking' },
+ es: { title: 'El pueblo', sub: 'Cada personaje te enseña frases nuevas', client: 'Cliente', locked: 'Termina primero:', go: 'Jugar', good: '¡Bien hecho!', fast: '¡Rápido!', miss: 'La respuesta correcta:', map: 'Mapa', next: 'Siguiente unidad', replay: 'Otra sesión', chat: 'Hablar libremente con la IA', menud: 'Aprende paso a paso, hablando' },
+ ht: { title: 'Vilaj la', sub: 'Chak pèsonaj moutre w nouvo fraz', client: 'Kliyan', locked: 'Fini anvan :', go: 'Jwe', good: 'Bravo !', fast: 'Rapid !', miss: 'Bon repons lan :', map: 'Kat', next: 'Pwochen inite', replay: 'Yon lòt sesyon', chat: 'Pale lib ak IA a', menud: 'Aprann pa etap, ap pale' }
 };
 var X = {
- pal1: T('Découvrir', 'Discover', 'Descubrir', 'Dekouvri'), pal2: T('Comprendre', 'Understand', 'Entender', 'Konprann'),
- pal3: T('Construire', 'Build', 'Construir', 'Konstwi'), pal4: T('Parler', 'Speak', 'Hablar', 'Pale'),
- palier: T('Palier', 'Step', 'Paso', 'Palye'), nextpal: T('Palier suivant', 'Next step', 'Siguiente paso', 'Pwochen palye'),
- zone1: T('Premiers pas', 'First steps', 'Primeros pasos', 'Premye pa'), zone2: T('Le village', 'The village', 'El pueblo', 'Vilaj la'), zone3: T('La ville', 'The town', 'La ciudad', 'Vil la'),
- zone: T('Zone', 'Zone', 'Zona', 'Zòn'),
+ zone: T('Zone', 'Zone', 'Zona', 'Zòn'), zone1: T('Premiers pas', 'First steps', 'Primeros pasos', 'Premye pa'), zone2: T('Le village', 'The village', 'El pueblo', 'Vilaj la'), zone3: T('La ville', 'The town', 'La ciudad', 'Vil la'),
  level: T('Niveau', 'Level', 'Nivel', 'Nivo'), lvl0: T('Découverte', 'Discovery', 'Descubrimiento', 'Dekouvèt'), lvl1: T('Débutant', 'Beginner', 'Principiante', 'Kòmansan'), lvl2: T('Élémentaire', 'Elementary', 'Elemental', 'Eleman'),
- steps: T('paliers', 'steps', 'pasos', 'palye'),
  m1: T('Choisis la bonne réponse', 'Choose the right answer', 'Elige la respuesta correcta', 'Chwazi bon repons lan'),
  m3: T('Construis ta réponse avec les mots', 'Build your answer with the words', 'Construye tu respuesta con las palabras', 'Konstwi repons ou ak mo yo'),
  m4: T('Réponds avec tes propres mots', 'Answer in your own words', 'Responde con tus propias palabras', 'Reponn ak pwòp mo ou yo'),
  ok: T('Valider', 'Check', 'Comprobar', 'Verifye'), clr: T('Effacer', 'Clear', 'Borrar', 'Efase'), hint: T('Indice', 'Hint', 'Pista', 'Endis'),
  ph: T('Écris ta réponse…', 'Write your answer…', 'Escribe tu respuesta…', 'Ekri repons ou…'), mic: T('Parler', 'Speak', 'Hablar', 'Pale'),
  perfect: T('Parfait !', 'Perfect!', '¡Perfecto!', 'Pafè !'), good: T('Bien ! On peut aussi dire :', 'Good! You can also say:', '¡Bien! También se puede decir:', 'Byen ! Ou ka di tou :'),
- close: T('Presque. Modèle :', 'Almost. Model:', 'Casi. Modelo:', 'Prèske. Modèl :'), order: T('Bons mots, mauvais ordre. Modèle :', 'Right words, wrong order. Model:', 'Palabras correctas, orden incorrecto. Modelo:', 'Bon mo, move lòd. Modèl :'),
- review: T('Révision', 'Review', 'Repaso', 'Revizyon'), nameq: T('Pour répondre, écris d’abord ton prénom :', 'To answer, first write your name:', 'Para responder, escribe primero tu nombre:', 'Pou reponn, ekri non ou anvan :'),
- nameph: T('Ton prénom…', 'Your name…', 'Tu nombre…', 'Non ou…'), again: T('Réviser encore', 'Review again', 'Repasar otra vez', 'Revize ankò'),
- trap: T('Attention au piège. Modèle :', 'Careful, a trap. Model:', 'Cuidado, es una trampa. Modelo:', 'Atansyon, se yon pèlen. Modèl :')
+ word: T('Le bon mot ! Phrase complète :', 'The right word! Full sentence:', '¡La palabra correcta! Frase completa:', 'Bon mo a ! Fraz konplè :'), close: T('Presque. Modèle :', 'Almost. Model:', 'Casi. Modelo:', 'Prèske. Modèl :'), order: T('Bons mots, mauvais ordre. Modèle :', 'Right words, wrong order. Model:', 'Palabras correctas, orden incorrecto. Modelo:', 'Bon mo, move lòd. Modèl :'),
+ trap: T('Attention au piège. Modèle :', 'Careful, a trap. Model:', 'Cuidado, es una trampa. Modelo:', 'Atansyon, se yon pèlen. Modèl :'),
+ nameq: T('Pour répondre, écris d’abord ton prénom :', 'To answer, first write your name:', 'Para responder, escribe primero tu nombre:', 'Pou reponn, ekri non ou anvan :'), nameph: T('Ton prénom…', 'Your name…', 'Tu nombre…', 'Non ou…'),
+ sessnew: T('Nouveautés', 'New phrases', 'Novedades', 'Nouvote'), sessdue: T('Révision', 'Review', 'Repaso', 'Revizyon'), sessmix: T('Révision + nouveautés', 'Review + new', 'Repaso + novedades', 'Revizyon + nouvote'), sessfree: T('Entraînement libre', 'Free practice', 'Práctica libre', 'Pratik lib'),
+ freehint: T('Ta mémoire doit se reposer : reviens demain pour vraiment progresser.', 'Your memory needs rest: come back tomorrow to really progress.', 'Tu memoria necesita descansar: vuelve mañana para avanzar de verdad.', 'Memwa ou bezwen repoze : tounen demen pou vrèman pwogrese.'),
+ due: T('à revoir', 'to review', 'por repasar', 'pou revize'), newn: T('nouveautés', 'new', 'novedades', 'nouvote'), today: T('Séance du jour', 'Today’s session', 'Sesión de hoy', 'Sesyon jodi a'), cont: T('Continuer', 'Continue', 'Continuar', 'Kontinye'),
+ allgood: T('Tout est à jour. Reviens demain !', 'All caught up. Come back tomorrow!', 'Todo al día. ¡Vuelve mañana!', 'Tout ajou. Tounen demen !'), mastered: T('phrases maîtrisées', 'phrases mastered', 'frases dominadas', 'fraz metrize'),
+ nextrev: T('Prochaine révision', 'Next review', 'Próximo repaso', 'Pwochen revizyon'), tomorrow: T('demain', 'tomorrow', 'mañana', 'demen'), inh: T('dans quelques heures', 'in a few hours', 'en unas horas', 'nan kèk èdtan'),
+ ind: T('dans quelques jours', 'in a few days', 'en unos días', 'nan kèk jou'), soon: T('dans quelques minutes', 'in a few minutes', 'en unos minutos', 'nan kèk minit'),
+ done: T('Séance terminée', 'Session complete', 'Sesión completada', 'Sesyon fini'), again: T('Réviser encore', 'Review again', 'Repasar otra vez', 'Revize ankò'), review: T('Révision', 'Review', 'Repaso', 'Revizyon'), stars: T('étoiles', 'stars', 'estrellas', 'zetwal')
 };
 function x(k) { return X[k][nl()]; }
 function fill(str) { return String(str).replace(/\{name\}/g, (window.S && S.playerName) || 'Marc'); }
 
-/* ───────── Évaluation des réponses libres (sans IA, tolérante aux accents, fautes légères, reformulations simples) ───────── */
+/* ───────── Évaluation des réponses libres (sans IA : accents, petites fautes, reformulations simples, mot-clé obligatoire) ───────── */
 function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`´]/g, "'").replace(/[^a-z0-9'\s]/g, ' ').replace(/'/g, ' ').replace(/\s+/g, ' ').trim(); }
 function lev(a, b) { var m = a.length, n = b.length, d = [], i, j; for (i = 0; i <= m; i++) d[i] = [i]; for (j = 0; j <= n; j++) d[0][j] = j; for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
-function tokMatch(a, b) { if (a === b) return true; var m = Math.max(a.length, b.length); if (m < 4) return false; var d = lev(a, b); return m <= 5 ? d <= 1 : 1 - d / m >= .78; }
-var FILL = 'bien sur tres alors aussi vous votre vos nous pour cela fait voici course sure very well here your you the this that for are have claro muy aqui tiene usted sus para estoy byen seten anpil tre pou nou'.split(' ');
+function tokMatch(a, b) { if (a === b) return true; if (Math.min(a.length, b.length) < 4) return false; var m = Math.max(a.length, b.length), d = lev(a, b); return m <= 5 ? d <= 1 : 1 - d / m >= .78; }
+var FILL = 'mwen merci thanks gracias mesi bien sur tres alors aussi vous votre vos nous pour cela fait voici course sure very well here your you the this that for are have claro muy aqui tiene usted sus para estoy byen seten anpil tre pou nou'.split(' ');
+var ART = 'le la les l un une des du de d the a an some el los las unos unas un una yon kek ti yo lan nan au aux al to ale pou en'.split(' ');
 function content(toks) { var c = toks.filter(function (t) { return (t.length >= 4 || /\d/.test(t)) && FILL.indexOf(t) < 0; }); return c.length ? c : toks.filter(function (t) { return t.length >= 2; }); }
 function cands(ex, L) { return [fill(ex[1][L])].concat(((ex[3] && ex[3][L]) || []).map(fill)); }
-function stripName(s) { return s.replace(/\{name\}/g, ' '); }
 function judge(input, ex, L) {
   var okS = fill(ex[1][L]), inN = norm(input);
   if (!inN) return { r: 'wrong', credit: 0, model: okS };
@@ -255,14 +384,17 @@ function judge(input, ex, L) {
   var inTok = inN.split(' '), okTok = norm(okS).split(' ');
   var neg = norm(fill(ex[2][L])).split(' ').filter(function (t) { return t.length >= 4 && !okTok.some(function (o) { return tokMatch(o, t); }); });
   if (neg.some(function (n) { return inTok.some(function (t) { return tokMatch(t, n); }); })) return { r: 'trap', credit: 0, model: okS };
-  var best = 0;
+  if (ex.req && ex.req[L]) {  /* le mot de l’unité doit apparaître (même court : « dix », « kat ») */
+    var rq = norm(ex.req[L]).split(' ').filter(function (t) { return ART.indexOf(t) < 0; });
+    if (rq.length && !rq.every(function (r) { return inTok.some(function (t) { return tokMatch(t, r); }); })) return { r: 'wrong', credit: 0, model: okS };
+  }
+  var best = 0, me = norm((window.S && S.playerName) || 'Marc'), reqOk = !!(ex.req && ex.req[L]);
   cs.forEach(function (c) {
-    var ct = content(norm(c).split(' ').filter(function (t) { return t !== norm((window.S && S.playerName) || 'Marc'); }));
-    if (!ct.length) return;
-    var hit = ct.filter(function (k) { return inTok.some(function (t) { return tokMatch(t, k); }); }).length;
-    best = Math.max(best, hit / ct.length);
+    var ct = content(norm(c).split(' ').filter(function (t) { return t !== me; })); if (!ct.length) return;
+    var hit = ct.filter(function (k) { return inTok.some(function (t) { return tokMatch(t, k); }); }).length; best = Math.max(best, hit / ct.length);
   });
   if (best >= .66) return { r: 'good', credit: 1, model: okS };
+  if (reqOk) return { r: 'word', credit: .75, model: okS };   /* le mot de l’unité est juste, la phrase est incomplète */
   if (best >= .5) return { r: 'close', credit: .5, model: okS };
   return { r: 'wrong', credit: 0, model: okS };
 }
@@ -275,29 +407,73 @@ function judgeStrict(sentence, ex, L) {
 }
 function maskHint(str) { return str.split(' ').map(function (w) { return w.charAt(0) + w.slice(1).replace(/[^\s.,!?;:¡¿]/g, '·'); }).join(' '); }
 
-/* ───────── Progression : 4 paliers par rôle (découvrir → comprendre → construire → parler) ───────── */
-/* S.roles[id] = { p:[{s,b,t},{s,b,t},{s,b,t},{s,b,t}], rt } */
-var EMPTY = function () { return { s: 0, b: 0, t: 0 }; };
-function rec(id) {
-  if (!window.S) return { p: [EMPTY(), EMPTY(), EMPTY(), EMPTY()], rt: 0 };
-  if (!S.roles) S.roles = {};
-  var r = S.roles[id];
-  if (!r) return { p: [EMPTY(), EMPTY(), EMPTY(), EMPTY()], rt: 0 };
-  if (!r.p) r = S.roles[id] = { p: [{ s: r.stars || 0, b: r.best || 0, t: r.tries || 0 }, EMPTY(), EMPTY(), EMPTY()], rt: r.rt || 0 };
-  return r;
+/* ───────── Mémorisation espacée : chaque phrase a une « boîte » (0 à 6) et une date de retour ───────── */
+/* S.srs['market:3'] = { b: boîte, d: date de retour (ms), n: nombre de passages } ; S.dayNew = { k: jour, n: nouvelles phrases vues } ; S.pace = nouveautés par jour */
+var DAY = 864e5, INT = [0, 6e5, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY];
+function srsAll() { if (!window.S) return {}; return S.srs || (S.srs = {}); }
+function srsGet(uid, i) { return srsAll()[uid + ':' + i] || null; }
+function todayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function pace() { return (window.S && S.pace) || 12; }
+function newLeft() { var d = window.S && S.dayNew; return (!d || d.k !== todayKey()) ? pace() : Math.max(0, pace() - d.n); }
+function srsUpdate(uid, i, cr) {
+  var all = srsAll(), id = uid + ':' + i, r = all[id], now = Date.now();
+  if (!r) { r = all[id] = { b: 0, d: 0, n: 0 }; var k = todayKey(); if (!S.dayNew || S.dayNew.k !== k) S.dayNew = { k: k, n: 0 }; S.dayNew.n++; }
+  if (cr >= .75) { r.b = Math.min(6, r.b + 1); r.d = now + INT[r.b]; }
+  else if (cr >= .25) { r.d = now + Math.max(3e5, INT[r.b] / 2); }
+  else { r.b = Math.max(0, r.b - 2); r.d = now + 3e5; }
+  r.n++; return r;
 }
-function palier(id, k) { return rec(id).p[k] || EMPTY(); }
-function savePal(id, k, v, rt) { if (!window.S) return; var r = rec(id); r.p[k] = v; if (rt) r.rt = rt; S.roles[id] = r; if (typeof window.saveGame === 'function') window.saveGame(); }
-function roleDone(id) { return palier(id, 0).s >= 1 && palier(id, 1).s >= 1; }
-function unlocked(id) { var i = ORDER.indexOf(id); return i <= 0 || roleDone(ORDER[i - 1]); }
-function palUnlocked(id, k) { return unlocked(id) && (k === 0 || palier(id, k - 1).s >= 1); }
-function recommended(id) { for (var k = 0; k < 4; k++) if (palUnlocked(id, k) && palier(id, k).s < 1) return k; return 3; }
-function bestOf(id) { var b = 0; for (var k = 0; k < 4; k++) b = Math.max(b, palier(id, k).b); return b; }
-function stepsDone() { var n = 0; ORDER.forEach(function (id) { for (var k = 0; k < 4; k++) if (palier(id, k).s >= 1) n++; }); return n; }
-function levelKey() { var n = stepsDone(); return n < 4 ? 'lvl0' : n < 14 ? 'lvl1' : 'lvl2'; }
+function modeFor(uid, i) { var r = srsGet(uid, i); return !r || r.b <= 0 ? 0 : r.b === 1 ? 1 : r.b <= 3 ? 2 : 3; }
+function stats(uid) {
+  var ex = DEF[uid].ex, n = ex.length, now = Date.now(), s = { n: n, seen: 0, b2: 0, b3: 0, b4: 0, b5: 0, due: 0, unseen: 0 };
+  ex.forEach(function (e, i) { var r = srsGet(uid, i); if (!r) { s.unseen++; return; } s.seen++; if (r.b >= 2) s.b2++; if (r.b >= 3) s.b3++; if (r.b >= 4) s.b4++; if (r.b >= 5) s.b5++; if (r.d <= now) s.due++; });
+  return s;
+}
+function stars(uid) { var s = stats(uid), p = function (v) { return v / s.n >= .7; }; return p(s.b5) ? 3 : p(s.b4) ? 2 : p(s.b3) ? 1 : 0; }
 function nextId(id) { var i = ORDER.indexOf(id); return i >= 0 && i < ORDER.length - 1 ? ORDER[i + 1] : null; }
-function starsFor(c) { return c >= 6 ? 3 : c >= 5 ? 2 : c >= 3 ? 1 : 0; }
+function unlocked(id) { var i = ORDER.indexOf(id); if (i <= 0) return true; var s = stats(ORDER[i - 1]); return s.b2 / s.n >= .7; }  /* 2 réussites espacées d’au moins 10 minutes */
+function shuffle(a) { return a.slice().sort(function () { return Math.random() - .5; }); }
+/* Séance : 6 clients max. Priorité aux phrases à revoir, puis aux nouveautés (dans la limite du jour), sinon entraînement libre */
+function session(uid, dueOnly) {
+  var ex = DEF[uid].ex, now = Date.now(), due = [], unseen = [], seen = [];
+  ex.forEach(function (e, i) { var r = srsGet(uid, i); if (!r) unseen.push(i); else { seen.push(i); if (r.d <= now) due.push(i); } });
+  due.sort(function (a, b) { var ra = srsGet(uid, a), rb = srsGet(uid, b); return ra.b - rb.b || ra.d - rb.d; });
+  var items = due.slice(0, 6).map(function (i) { return { i: i, mode: modeFor(uid, i), prac: false }; }), nDue = items.length, nNew = 0, left = newLeft();
+  if (!dueOnly) { while (items.length < 6 && unseen.length && left > 0) { var u = unseen.shift(); items.push({ i: u, mode: 0, prac: false }); left--; nNew++; } }
+  if (dueOnly && !items.length) return null;
+  if (!items.length && !seen.length && unseen.length) { unseen.slice(0, 3).forEach(function (u) { items.push({ i: u, mode: 0, prac: false }); nNew++; }); }
+  var free = false;
+  if (items.length < 3 && !dueOnly) {
+    var taken = items.map(function (t) { return t.i; }), pool = shuffle(seen.filter(function (i) { return taken.indexOf(i) < 0; }));
+    while (items.length < 6 && pool.length) { var p = pool.shift(); items.push({ i: p, mode: modeFor(uid, p), prac: true }); free = true; }
+  }
+  if (!items.length) return null;
+  var kind = free && !nDue && !nNew ? 'free' : (nDue && nNew) ? 'mix' : nNew ? 'new' : 'due';
+  return { uid: uid, items: shuffle(items), kind: kind };
+}
+function totals() {
+  var t = { due: 0, mastered: 0, seen: 0, total: 0, left: 0 }, avail = 0;
+  ORDER.forEach(function (id) { var s = stats(id); t.total += s.n; t.seen += s.seen; t.mastered += s.b3; if (unlocked(id)) { t.due += s.due; avail += s.unseen; } });
+  t.left = Math.min(newLeft(), avail);
+  return t;
+}
+function levelKey() { var m = totals().mastered; return m < 12 ? 'lvl0' : m < 50 ? 'lvl1' : 'lvl2'; }
+/* Quelle unité proposer en priorité ? */
+function suggest() {
+  var i, id, s;
+  for (i = 0; i < ORDER.length; i++) { id = ORDER[i]; if (unlocked(id) && stats(id).due > 0) return { id: id, kind: 'due' }; }
+  if (newLeft() > 0) for (i = 0; i < ORDER.length; i++) { id = ORDER[i]; if (unlocked(id) && stats(id).unseen > 0) return { id: id, kind: 'new' }; }
+  return null;
+}
+function reviewSession() {
+  var best = null, bn = 0; ORDER.forEach(function (id) { if (!unlocked(id)) return; var d = stats(id).due; if (d > bn) { bn = d; best = id; } });
+  return best ? session(best, true) : null;
+}
+function nextDue() { var m = Infinity, now = Date.now(); var all = srsAll(); for (var k in all) if (all[k].d > now && all[k].d < m) m = all[k].d; return m === Infinity ? null : m - now; }
+function dueLabel(ms) { if (ms == null) return ''; return ms < 36e5 ? x('soon') : ms < 20 * 36e5 ? x('inh') : ms < 36 * 36e5 ? x('tomorrow') : x('ind'); }
+function dueItems() { var out = [], now = Date.now(), all = srsAll(); for (var k in all) { if (all[k].d <= now) { var p = k.split(':'); if (DEF[p[0]] && unlocked(p[0]) && DEF[p[0]].ex[+p[1]]) out.push({ r: p[0], i: +p[1], b: all[k].b }); } } return out.sort(function (a, b) { return a.b - b.b; }); }
 
 window.LV_ROLES = { DEF: DEF, ORDER: ORDER, ZONES: ZONES, G: G, UI: UI, X: X, x: x, fill: fill, tl: tl, nl: nl, judge: judge, judgeStrict: judgeStrict, maskHint: maskHint, norm: norm,
-  palier: palier, savePal: savePal, unlocked: unlocked, palUnlocked: palUnlocked, recommended: recommended, bestOf: bestOf, stepsDone: stepsDone, levelKey: levelKey, nextId: nextId, starsFor: starsFor, roleDone: roleDone, LEN: 6, NPAL: 4 };
+  srsGet: srsGet, srsUpdate: srsUpdate, modeFor: modeFor, stats: stats, stars: stars, unlocked: unlocked, session: session, reviewSession: reviewSession, suggest: suggest, totals: totals,
+  levelKey: levelKey, nextId: nextId, nextDue: nextDue, dueLabel: dueLabel, dueItems: dueItems, newLeft: newLeft, shuffle: shuffle, INT: INT };
 })();

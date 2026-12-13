@@ -20,12 +20,12 @@ function shuffle(a) { return a.slice().sort(function () { return Math.random() -
 var built = false, running = false, failed = false, pending = null;
 var R, scene, cam, root, canvas, clk;
 var rid = null, run = null, stage = null, backG = null, curSign = null, oven = null, hsList = [], meBase = 0;
-var lan = 3, streak = 0, pal = 0;
+var lan = 3, streak = 0;
 var timeMode = 0, TM = ['auto', 'gold', 'day', 'night'], TI = ['🕒', '🌅', '☀️', '🌙'];
 var tg, cur, skyU, sunL, hemi, sunDisc, sunGlow, winMats = [], lanMats = [], lanGl = [], lans = [], order = [];
 var palms = [], smoke = [], birds = [], dust, dg, seaP, seaB = [], chimPos, me;
 var cust = [], passers = [], active = null, spawnT = 1.5, passT = 4, lookY = 2.4, px = 0, py = 0, resultT = 0;
-var cache = {}, GL = null, loopId = 0, reviewOrder = null, reviewMode = false, loadingThree = false;
+var cache = {}, GL = null, loopId = 0, loadingThree = false;
 var T = {
  gold:{top:0x4d5fa8,bot:0xffb36b,fog:0xf2b184,sun:0xffa65a,si:1.7,sp:[-18,10,9],hs:0xffd2a8,hi:.7,lamp:.8,dp:[-.35,.13,-1]},
  day:{top:0x3d9bff,bot:0xcdeaff,fog:0xcfe6f2,sun:0xfff2d6,si:2,sp:[8,24,12],hs:0xdff0ff,hi:.85,lamp:0,dp:[.2,.5,-1]},
@@ -247,22 +247,22 @@ function setRole(id) {
   stage = new THREE.Group(); scene.add(stage); oven = null; curSign = null;
   chimPos = hsList[2].userData.chim || new THREE.Vector3(11, 4, -5);
   hsList[4].visible = true;
-  SETS[id](stage, d); drawSign();
-  var mp = MEPOS[id] || [0, 0, -.3]; meBase = mp[1];
+  var sc = d.scene || id; SETS[sc](stage, d); drawSign();
+  var mp = MEPOS[sc] || [0, 0, -.3]; meBase = mp[1];
   if (me) scene.remove(me);
   me = (d.model && cached(d.model)) ? cached(d.model).clone() : person(0x1d4e9e, 0x7a4a2e, true);
   me.position.set(mp[0], mp[1], mp[2]); me.rotation.y = FACE; scene.add(me);
   if (d.model) glb(d.model, 1.95, function (g) {
     if (!g || rid !== id) return; var p = me.position.clone(); scene.remove(me); me = g.clone(); me.position.copy(p); me.rotation.y = FACE; scene.add(me);
   });
-  var bp = BACKPOS[id] || BACKPOS.def;
+  var bp = BACKPOS[sc] || BACKPOS.def;
   if (d.back) glb(d.back.name, d.back.h, function (g) {
     if (!g || rid !== id) return;
     backG = new THREE.Group(); var b = g.clone(); backG.add(b); backG.position.set(bp.x, 0, bp.z); backG.rotation.y = (bp.ry || 0) + BACKROT; scene.add(backG);
     if (bp.hide) hsList[4].visible = false;
   });
   preloadCustomers();
-  lan = 3 + Math.round(D.bestOf(id) / D.LEN * (MAXL - 3)); showLans();
+  var st0 = D.stats(id); lan = 3 + Math.round(st0.seen / st0.n * (MAXL - 3)); showLans();
 }
 function showLans() { order.forEach(function (idx, rank) { lans[idx].visible = rank < lan; }); }
 
@@ -327,13 +327,14 @@ var MODES = [{ xp: 8, fast: 4, tr: true }, { xp: 10, fast: 4, tr: false }, { xp:
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function avg(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; }
 function r1(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
+function kindKey(k) { return { 'new': 'sessnew', due: 'sessdue', mix: 'sessmix', free: 'sessfree' }[k] || 'sessnew'; }
 function hud() {
   if (!rid) return; var L = D.UI[nl()], d = DEF[rid];
-  $('rsTitle').textContent = d.emoji + ' ' + d.role[nl()];
-  $('rsSub').textContent = d.place[nl()] + ' · ' + (run && run.review ? tx('review') : tx('palier') + ' ' + (pal + 1) + ' · ' + tx('pal' + (pal + 1)));
+  $('rsTitle').textContent = d.emoji + ' ' + (d.title ? d.title[nl()] : d.role[nl()]);
+  $('rsSub').textContent = d.role[nl()] + ' · ' + d.place[nl()] + (run ? ' · ' + tx(kindKey(run.kind)) : '');
   $('rsXp').textContent = ((window.S && S.xp) || 0) + ' XP';
-  var n = run ? run.served : 0; $('rsBar').style.width = Math.round(n / D.LEN * 100) + '%';
-  $('rsStat').textContent = (run ? L.client + ' ' + Math.min(n + (active ? 1 : 0), D.LEN) + '/' + D.LEN + ' · ✓ ' + r1(run.correct) : '') + (run && run.rts.length ? ' · ⏱ ' + r1(avg(run.rts)) + ' s' : '') + (streak > 1 ? ' · 🔥 ' + streak : '');
+  var n = run ? run.served : 0, tot = run ? run.n : 6; $('rsBar').style.width = Math.round(n / tot * 100) + '%';
+  $('rsStat').textContent = (run ? L.client + ' ' + Math.min(n + (active ? 1 : 0), tot) + '/' + tot + ' · ✓ ' + r1(run.correct) : '') + (run && run.rts.length ? ' · ⏱ ' + r1(avg(run.rts)) + ' s' : '') + (streak > 1 ? ' · 🔥 ' + streak : '');
 }
 function domBuild() {
   root = $(SCREEN);
@@ -352,12 +353,12 @@ function domBuild() {
     '<div class="rs-row2"><button type="button" class="rs-opt" id="rsHb"></button><button type="button" class="rs-opt" id="rsMic"></button><button type="button" class="rs-opt rs-primary" id="rsGo"></button></div></div>' +
     '<div class="rs-fb" id="rsFb"></div></div>' +
     '<div class="rs-result" id="rsRes" hidden><div class="rs-card"><div class="rs-big" id="rsResTitle"></div><div class="rs-stars" id="rsResStars"></div>' +
-    '<div class="rs-resstat" id="rsResStat"></div><div class="rs-resbtn" id="rsResBtns"></div></div></div>';
+    '<div class="rs-resstat" id="rsResStat"></div><div class="rs-resnote" id="rsResNote"></div><div class="rs-resbtn" id="rsResBtns"></div></div></div>';
   canvas = $('rsCanvas');
   $('rsBack').onclick = function () { showScreen('screen-roles'); };
   $('rsTime').onclick = function () { timeMode = (timeMode + 1) % 4; $('rsTime').textContent = TI[timeMode]; applyTime(); };
   $('rsSpeak').onclick = function () { if (active) speak(D.fill(DEF[rid].ex[active.i][0][tl()])); };
-  $('rsHint').onclick = function () { if (!active) return; if (pal === 1 || pal === 2) active.peek = true; $('rsHintTxt').textContent = D.fill(DEF[rid].ex[active.i][0][nl()]); };
+  $('rsHint').onclick = function () { if (!active) return; if (active.mode === 1 || active.mode === 2) active.peek = true; $('rsHintTxt').textContent = D.fill(DEF[rid].ex[active.i][0][nl()]); };
   root.addEventListener('pointermove', function (e) { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; });
 }
 function speak(txt) {
@@ -371,14 +372,14 @@ function applyTime() {
 }
 
 /* ───────── Niveau : déroulé d’un palier ───────── */
-function startRun() {
+function startRun(sess) {
   cust.forEach(function (c) { scene.remove(c.p); }); cust = []; active = null; streak = 0;
-  run = { i: 0, served: 0, order: reviewOrder ? reviewOrder.slice() : shuffle([0, 1, 2, 3, 4, 5]), correct: 0, rts: [], fast: 0, done: false, review: reviewMode };
+  run = { i: 0, served: 0, items: sess.items, n: sess.items.length, correct: 0, rts: [], fast: 0, done: false, kind: sess.kind };
   spawnT = 1.2; lookY = 2.4; $('rsSheet').hidden = true; $('rsRes').hidden = true; hud();
 }
 function spawn() {
   var side = Math.random() < .5 ? -1 : 1, p = actor(); p.position.set(side * 14, 0, 4.5 + Math.random() * 1.2); scene.add(p);
-  cust.push({ p: p, s: 'in', t: 0, i: run.order[run.i++], side: side, tx: (Math.random() * 2 - 1) * 2.4, tz: 3.2 + Math.random() * .5 });
+  var it = run.items[run.i++]; cust.push({ p: p, s: 'in', t: 0, i: it.i, mode: it.mode, prac: it.prac, side: side, tx: (Math.random() * 2 - 1) * 2.4, tz: 3.2 + Math.random() * .5 });
 }
 function askName(c) {
   var inp = $('rsInp'); $('rsOpts').hidden = true; $('rsBuild').hidden = true; $('rsType').hidden = false;
@@ -389,7 +390,7 @@ function askName(c) {
   setTimeout(function () { try { inp.focus(); } catch (err) {} }, 60);
 }
 function ask(c) {
-  active = c; var L = tl(), e = DEF[rid].ex[c.i], m = MODES[pal];
+  active = c; var L = tl(), e = DEF[rid].ex[c.i], m = MODES[c.mode];
   if (rid === 'welcome' && c.i === 1 && window.S && !S.playerName) {
     $('rsSay').textContent = D.fill(e[0][L]); $('rsHintTxt').textContent = m.tr ? D.fill(e[0][nl()]) : ''; $('rsFb').textContent = '';
     $('rsSheet').hidden = false; lookY = .1; hud(); speak(D.fill(e[0][L])); askName(c); return;
@@ -397,10 +398,10 @@ function ask(c) {
   c.hints = 0; c.peek = false;
   $('rsSay').textContent = D.fill(e[0][L]); $('rsHintTxt').textContent = m.tr ? D.fill(e[0][nl()]) : '';
   $('rsFb').textContent = ''; $('rsFb').className = 'rs-fb';
-  $('rsMode').textContent = tx(pal <= 1 ? 'm1' : pal === 2 ? 'm3' : 'm4');
+  $('rsMode').textContent = (e.em && c.mode <= 1 ? e.em + '  ' : '') + tx(c.mode <= 1 ? 'm1' : c.mode === 2 ? 'm3' : 'm4');
   $('rsOpts').hidden = true; $('rsBuild').hidden = true; $('rsType').hidden = true;
-  if (pal <= 1) buildChoices(c, e, L, m); else if (pal === 2) buildBank(c, e, L); else buildType(c, e, L);
-  $('rsSheet').hidden = false; c.t0 = performance.now(); lookY = pal === 3 ? .1 : .5; hud();
+  if (c.mode <= 1) buildChoices(c, e, L, m); else if (c.mode === 2) buildBank(c, e, L); else buildType(c, e, L);
+  $('rsSheet').hidden = false; c.t0 = performance.now(); lookY = c.mode === 3 ? .1 : .5; hud();
   speak(D.fill(e[0][L]));
 }
 function buildChoices(c, e, L, m) {
@@ -441,52 +442,38 @@ function buildType(c, e, L) {
 }
 function resolve(c, res, btn) {
   if (c.done) return; c.done = true;
-  var rt = (performance.now() - c.t0) / 1000, L = D.UI[nl()], fb = $('rsFb'), m = MODES[pal];
+  var rt = (performance.now() - c.t0) / 1000, L = D.UI[nl()], fb = $('rsFb'), m = MODES[c.mode];
   [].forEach.call($('rsOpts').children, function (b) { b.disabled = true; if (b.dataset.ok) b.classList.add('ok'); else if (b === btn) b.classList.add('bad'); });
   [].forEach.call(document.querySelectorAll('#rsBank .rs-w,#rsLine .rs-w'), function (b) { b.disabled = true; });
   ['rsClr', 'rsChk', 'rsHb', 'rsGo', 'rsInp'].forEach(function (id) { var n = $(id); if (n) n.disabled = true; });
   run.served++; run.rts.push(rt);
   var cr = res.credit; if (cr > 0) { if (c.hints >= 2) cr *= .25; else if (c.hints === 1 || c.peek) cr *= .75; }
   run.correct += cr;
-  if (window.LV_REVIEW) { try { LV_REVIEW.note(rid, c.i, cr); } catch (err) {} }
-  var xp = Math.round(m.xp * cr) + (cr >= 1 && rt < m.fast ? 5 : 0); if (cr >= 1 && rt < m.fast) run.fast++;
+  if (!c.prac) D.srsUpdate(rid, c.i, cr);
+  var xp = Math.round((m.xp * cr + (cr >= 1 && rt < m.fast ? 5 : 0)) * (c.prac ? .5 : 1)); if (cr >= 1 && rt < m.fast) run.fast++;
   if (xp > 0 && typeof window.gainXP === 'function') window.gainXP(xp, btn);
   if (cr >= .75) { streak++; } else { streak = 0; }
-  var lbl = { perfect: tx('perfect'), good: tx('good') + ' ' + res.model, close: tx('close') + ' ' + res.model, order: tx('order') + ' ' + res.model, trap: tx('trap') + ' ' + res.model, wrong: L.miss + ' ' + res.model }[res.r] || res.model;
+  var lbl = { perfect: tx('perfect'), word: tx('word') + ' ' + res.model, good: tx('good') + ' ' + res.model, close: tx('close') + ' ' + res.model, order: tx('order') + ' ' + res.model, trap: tx('trap') + ' ' + res.model, wrong: L.miss + ' ' + res.model }[res.r] || res.model;
   fb.textContent = (cr >= 1 ? '✓ ' : '') + lbl + (cr >= 1 && rt < m.fast ? ' ⚡' : ''); fb.className = 'rs-fb ' + (cr >= 1 ? 'good' : cr > 0 ? 'part' : 'miss');
-  lan = Math.max(lan, 3 + Math.round(run.correct / D.LEN * (MAXL - 3))); showLans();
+  var st1 = D.stats(rid); lan = Math.max(lan, 3 + Math.round(st1.seen / st1.n * (MAXL - 3))); showLans();
+  if (typeof window.saveGame === 'function') window.saveGame();
   c.s = cr > 0 ? 'happy' : 'sad'; c.t = 0; hud();
   setTimeout(function () { if (active === c) { $('rsSheet').hidden = true; active = null; lookY = 2.4; c.s = 'out'; hud(); } }, res.r === 'perfect' ? 1700 : 3000);
 }
-function finishReview() {
-  run.done = true; var L = D.UI[nl()], bonus = 10;
-  if (typeof window.gainXP === 'function') window.gainXP(bonus);
-  $('rsResTitle').textContent = tx('review') + ' ✓'; $('rsResStars').textContent = r1(run.correct) + '/' + D.LEN;
-  $('rsResStat').textContent = '⏱ ' + r1(avg(run.rts)) + ' s · +' + bonus + ' XP';
-  var box = $('rsResBtns'); box.innerHTML = '';
-  function btn(label, fn, cls) { var b = el('button', 'rs-opt ' + (cls || ''), label); b.type = 'button'; b.onclick = fn; box.appendChild(b); }
-  if (window.LV_REVIEW && LV_REVIEW.items().length) btn('↻ ' + tx('again'), function () { review(); }, 'rs-primary');
-  btn('🗺️ ' + L.map, function () { showScreen('screen-roles'); });
-  $('rsRes').hidden = false;
-}
 function finish() {
-  if (run.review) { finishReview(); return; }
-  run.done = true; var L = D.UI[nl()], cor = run.correct, stars = D.starsFor(cor), id = rid, k = pal, old = D.palier(id, k), first = old.s < 1 && stars >= 1;
-  D.savePal(id, k, { s: Math.max(old.s, stars), b: Math.max(old.b, Math.round(cor * 10) / 10), t: old.t + 1 }, avg(run.rts));
-  var bonus = stars * 10 + (first ? 30 : 0); if (bonus && typeof window.gainXP === 'function') window.gainXP(bonus);
-  $('rsResTitle').textContent = stars >= 1 ? L.won + ' · ' + tx('pal' + (k + 1)) : L.almost;
-  $('rsResStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-  $('rsResStat').textContent = r1(cor) + '/' + D.LEN + ' · ⏱ ' + r1(avg(run.rts)) + ' s' + (run.fast ? ' · ⚡ ' + run.fast : '') + (bonus ? ' · +' + bonus + ' XP' : '');
+  run.done = true; var L = D.UI[nl()], id = rid, cor = run.correct, st = D.stars(id);
+  var bonus = run.kind === 'free' ? 0 : Math.round(cor * 3); if (bonus && typeof window.gainXP === 'function') window.gainXP(bonus);
+  $('rsResTitle').textContent = tx('done') + ' · ' + tx(kindKey(run.kind));
+  $('rsResStars').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
+  $('rsResStat').textContent = r1(cor) + '/' + run.n + ' · ⏱ ' + r1(avg(run.rts)) + ' s' + (run.fast ? ' · ⚡ ' + run.fast : '') + (bonus ? ' · +' + bonus + ' XP' : '');
+  var nd = D.dueLabel(D.nextDue());
+  $('rsResNote').textContent = run.kind === 'free' ? tx('freehint') : (nd ? tx('nextrev') + ' : ' + nd : '');
   var box = $('rsResBtns'); box.innerHTML = '';
   function btn(label, fn, cls) { var b = el('button', 'rs-opt ' + (cls || ''), label); b.type = 'button'; b.onclick = fn; box.appendChild(b); }
-  var nx = D.nextId(id), roleOpen = nx && D.unlocked(nx), palNext = (k < 3 && stars >= 1) ? k + 1 : null;
-  var nextRole = roleOpen ? function () { play(nx, null); } : null, nextPal = palNext != null ? function () { play(id, palNext); } : null;
-  var labRole = '▶ ' + L.next + ' — ' + (nx ? DEF[nx].role[nl()] : ''), labPal = '▶ ' + tx('nextpal') + ' — ' + (palNext != null ? tx('pal' + (palNext + 1)) : '');
-  if (k === 1 && nextRole) { btn(labRole, nextRole, 'rs-primary'); if (nextPal) btn(labPal, nextPal); }
-  else if (nextPal) { btn(labPal, nextPal, 'rs-primary'); if (nextRole) btn(labRole, nextRole); }
-  else if (nextRole) btn(labRole, nextRole, 'rs-primary');
-  btn('↻ ' + L.replay, function () { startRun(); });
-  var d = DEF[id]; if (stars >= 1 && d.ai && typeof window.openDialogue === 'function' && window.LOCATIONS) btn('💬 ' + L.chat, function () { try { openDialogue(d.ai.loc, d.ai.npc); } catch (e) { console.warn(e); } });
+  var sg = D.suggest();
+  if (sg) btn('▶ ' + tx('cont') + ' — ' + (DEF[sg.id].title ? DEF[sg.id].title[nl()] : DEF[sg.id].role[nl()]), function () { play(sg.id); }, 'rs-primary');
+  else btn('✓ ' + tx('allgood'), function () { showScreen('screen-roles'); }, 'rs-primary');
+  var d = DEF[id]; if (st >= 1 && d.ai && typeof window.openDialogue === 'function' && window.LOCATIONS) btn('💬 ' + L.chat, function () { try { openDialogue(d.ai.loc, d.ai.npc); } catch (e) { console.warn(e); } });
   btn('🗺️ ' + L.map, function () { showScreen('screen-roles'); });
   $('rsRes').hidden = false;
 }
@@ -522,8 +509,8 @@ function frame(my) {
   /* clients */
   if (run && !run.done) {
     spawnT -= dt;
-    if (spawnT <= 0 && !cust.some(function (c) { return c.s !== 'out'; }) && run.i < D.LEN) { spawn(); spawnT = 1; }
-    if (run.i >= D.LEN && !cust.length && run.served >= D.LEN) { finish(); }
+    if (spawnT <= 0 && !cust.some(function (c) { return c.s !== 'out'; }) && run.i < run.n) { spawn(); spawnT = 1; }
+    if (run.i >= run.n && !cust.length && run.served >= run.n) { finish(); }
   }
   passT -= dt; if (passT <= 0 && passers.length < 2) { var sd = Math.random() < .5 ? -1 : 1, pp = actor(); pp.position.set(sd * 24, 0, 6.9 + Math.random() * .4); scene.add(pp); passers.push({ p: pp, d: -sd }); passT = 7 + Math.random() * 6; }
   for (var q = passers.length - 1; q >= 0; q--) { var ps = passers[q]; ps.p.position.x += ps.d * 1.7 * dt; ps.p.rotation.y = (ps.d > 0 ? Math.PI / 2 : -Math.PI / 2) + FACE; walk(ps.p, true, t, q); if (Math.abs(ps.p.position.x) > 25) { scene.remove(ps.p); passers.splice(q, 1); } }
@@ -544,15 +531,10 @@ function frame(my) {
 
 /* ───────── Ouverture / fermeture ───────── */
 function review() {
-  var items = (window.LV_REVIEW && LV_REVIEW.items()) || [], by = {}, best = null;
-  items.forEach(function (e) { if (D.unlocked(e.r)) (by[e.r] = by[e.r] || []).push(e.i); });
-  Object.keys(by).forEach(function (r) { if (!best || by[r].length > by[best].length) best = r; });
-  if (!best) return false;
-  var ord = by[best].slice(0, 6), rest = shuffle([0, 1, 2, 3, 4, 5].filter(function (i) { return ord.indexOf(i) < 0; }));
-  while (ord.length < 6) ord.push(rest.shift());
-  play(best, D.palUnlocked(best, 1) ? 1 : 0, { order: shuffle(ord), review: true }); return true;
+  var sess = D.reviewSession(); if (!sess) return false;
+  play(sess.uid, { sess: sess }); return true;
 }
-function play(id, k, opts) { pending = { id: id, k: k, opts: opts || null }; if (window.LV && LV.currentScreen && LV.currentScreen() === SCREEN) open(); else showScreen(SCREEN); }
+function play(id, opts) { pending = { id: id, opts: opts || null }; if (window.LV && LV.currentScreen && LV.currentScreen() === SCREEN) open(); else showScreen(SCREEN); }
 function loadThree(cb) {
   if (loadingThree) return; loadingThree = true;
   var r = $(SCREEN); if (r) r.innerHTML = '<div class="rs-fail">…</div>';
@@ -565,13 +547,12 @@ function open() {
   try {
     if (!built) { if (typeof THREE === 'undefined') throw new Error('THREE manquant'); domBuild(); build(); built = true; addEventListener('resize', resize); }
     var pd = pending; pending = null;
-    reviewOrder = pd && pd.opts && pd.opts.order || null; reviewMode = !!(pd && pd.opts && pd.opts.review);
     var id = (pd && pd.id) || rid || D.ORDER[0];
     if (!D.unlocked(id)) id = D.ORDER[0];
-    var k = (pd && pd.k != null) ? pd.k : D.recommended(id);
-    if (!D.palUnlocked(id, k)) k = D.recommended(id);
-    pal = k; setRole(id); applyTime(); resize(); setTimeout(resize, 120);
-    startRun();
+    var sess = (pd && pd.opts && pd.opts.sess) || D.session(id);
+    if (!sess) { showScreen('screen-roles'); return; }
+    setRole(id); applyTime(); resize(); setTimeout(resize, 120);
+    startRun(sess);
     running = true; clk.getDelta(); frame(++loopId);
   } catch (e) {
     failed = true; console.error('role_scene', e);
