@@ -318,7 +318,8 @@ function expand(uid, pat, items, idxs) {
     var X = items[i], Y = items[(i + 3) % items.length], say = {}, ok = {}, bad = {}, req = {};
     if (Y === X) Y = items[(i + 1) % items.length];
     LANGS.forEach(function (l) {
-      say[l] = pat.say[l].replace('{x}', X[pat.sk][l]); ok[l] = pat.okT[l].replace('{x}', X[pat.ok][l]); bad[l] = pat.okT[l].replace('{x}', Y[pat.ok][l]); req[l] = X[pat.ok][l];
+      var cp = function (tpl, v) { return tpl.indexOf('{x}') === 0 ? v.charAt(0).toUpperCase() + v.slice(1) : v; };
+      say[l] = pat.say[l].replace('{x}', cp(pat.say[l], X[pat.sk][l])); ok[l] = pat.okT[l].replace('{x}', cp(pat.okT[l], X[pat.ok][l])); bad[l] = pat.okT[l].replace('{x}', cp(pat.okT[l], Y[pat.ok][l])); req[l] = X[pat.ok][l];
     });
     var e = [say, ok, bad]; e.em = X.em; e.req = req; DEF[uid].ex.push(e);
   });
@@ -335,8 +336,67 @@ expand('bus', PAT.ticket, LEX.places, range(0, 8)); expand('bus', PAT.goes, LEX.
 expand('school', PAT.lend, LEX.school, range(0, 8)); expand('school', PAT.have, LEX.school, range(0, 3));
 expand('office', PAT.need, LEX.office, range(0, 8)); expand('office', PAT.have, LEX.office, range(0, 3));
 
-var ORDER = ['welcome', 'numbers', 'days', 'colors', 'numbers2', 'market', 'bakery', 'cafe', 'bus', 'school', 'office'];
-var ZONES = [{ k: 'zone1', ids: ['welcome', 'numbers', 'days', 'colors', 'numbers2'] }, { k: 'zone2', ids: ['market', 'bakery', 'cafe'] }, { k: 'zone3', ids: ['bus', 'school', 'office'] }];
+/* ═══════════════ LOT 1 : 6 unités de plus (famille, maison, vêtements, heure, temps, corps) ═══════════════ */
+DEF.family = { scene: 'welcome', emoji: '👨‍👩‍👧', color: '#d9822b', model: null, back: null, role: T('Voisin', 'Neighbor', 'Vecino', 'Vwazen'), place: T('Place du village', 'Village square', 'Plaza del pueblo', 'Plas vilaj la'), sign: T('Bienvenue', 'Welcome', 'Bienvenido', 'Byenveni'), ai: null, ex: [], title: T('La famille', 'Family', 'La familia', 'Fanmi') };
+DEF.home = { scene: 'welcome', emoji: '🏠', color: '#b5651d', model: null, back: null, role: T('Hôte', 'Host', 'Anfitrión', 'Òt'), place: T('Chez moi', 'My home', 'Mi casa', 'Lakay mwen'), sign: T('Bienvenue', 'Welcome', 'Bienvenido', 'Byenveni'), ai: null, ex: [], title: T('La maison', 'The home', 'La casa', 'Kay la') };
+DEF.weather = { scene: 'welcome', emoji: '⛅', color: '#3f8fc4', model: null, back: null, role: T('Habitant', 'Villager', 'Habitante', 'Moun vilaj la'), place: T('Place du village', 'Village square', 'Plaza del pueblo', 'Plas vilaj la'), sign: T('Bienvenue', 'Welcome', 'Bienvenido', 'Byenveni'), ai: null, ex: [], title: T('Le temps qu’il fait', 'The weather', 'El tiempo', 'Tan an') };
+DEF.clothes = { scene: 'market', emoji: '👕', color: '#c0407a', model: 'marketvendor', back: { name: 'marketshop', h: 5.2 }, role: T('Vendeur de vêtements', 'Clothes seller', 'Vendedor de ropa', 'Machann rad'), place: T('Boutique de vêtements', 'Clothes shop', 'Tienda de ropa', 'Boutik rad'), sign: T('Boutique', 'Shop', 'Tienda', 'Boutik'), ai: null, ex: [], title: T('Les vêtements', 'Clothes', 'La ropa', 'Rad yo') };
+DEF.time = { scene: 'bus', emoji: '🕒', color: '#2a7f9e', model: 'busdriver', back: { name: 'busstop', h: 3 }, role: T('Chauffeur de bus', 'Bus driver', 'Conductor de autobús', 'Chofè bis'), place: T('Arrêt de bus', 'Bus stop', 'Parada de autobús', 'Estasyon bis'), sign: T('Bus', 'Bus', 'Autobús', 'Bis'), ai: null, ex: [], title: T('L’heure', 'Telling time', 'La hora', 'Lè a') };
+DEF.body = { scene: 'office', emoji: '🩺', color: '#2f9e8f', model: 'officeworker', back: { name: 'pharmacy', h: 6 }, role: T('Infirmière', 'Nurse', 'Enfermera', 'Enfimyè'), place: T('Clinique', 'Clinic', 'Clínica', 'Klinik'), sign: T('Clinique', 'Clinic', 'Clínica', 'Klinik'), ai: null, ex: [], title: T('Le corps et la santé', 'Body and health', 'El cuerpo y la salud', 'Kò a ak sante') };
+DEF.body.ex.push(
+ [T('Docteur, je suis malade.', 'Doctor, I’m sick.', 'Doctor, estoy enfermo.', 'Doktè, mwen malad.'), T('Asseyez-vous, je vous examine.', 'Sit down, I’ll examine you.', 'Siéntese, voy a examinarle.', 'Chita, m ap egzamine w.'), T('Voici votre ticket de bus.', 'Here’s your bus ticket.', 'Aquí tiene su boleto de autobús.', 'Men tikè bis ou.')],
+ [T('J’ai de la fièvre.', 'I have a fever.', 'Tengo fiebre.', 'Mwen gen lafyèv.'), T('Prenez ce médicament et reposez-vous.', 'Take this medicine and rest.', 'Tome esta medicina y descanse.', 'Pran medikaman sa a epi repoze w.'), T('Prenez le bus numéro cinq.', 'Take bus number five.', 'Tome el autobús número cinco.', 'Pran bis nimewo senk la.')],
+ [T('Où est la pharmacie ?', 'Where is the pharmacy?', '¿Dónde está la farmacia?', 'Ki kote famasi a ye ?'), T('Elle est juste à côté.', 'It’s right next door.', 'Está justo al lado.', 'Li bò kote a.'), T('Il est midi.', 'It is noon.', 'Es mediodía.', 'Li midi.')],
+ [T('Merci docteur, au revoir.', 'Thank you doctor, goodbye.', 'Gracias doctor, adiós.', 'Mèsi doktè, orevwa.'), T('De rien, soignez-vous bien !', 'You’re welcome, take care!', 'De nada, ¡cuídese!', 'Pa dekwa, pran swen ou !'), T('Bonjour, j’ai un rendez-vous.', 'Hello, I have an appointment.', 'Hola, tengo una cita.', 'Bonjou, mwen gen yon randevou.')]
+);
+Object.assign(LEX, {
+ family: LA([
+  ['👩', 'ta mère|ma mère', 'your mother|my mother', 'tu madre|mi madre', 'manman ou|manman mwen'], ['👨', 'ton père|mon père', 'your father|my father', 'tu padre|mi padre', 'papa ou|papa mwen'],
+  ['👦', 'ton frère|mon frère', 'your brother|my brother', 'tu hermano|mi hermano', 'frè ou|frè mwen'], ['👧', 'ta sœur|ma sœur', 'your sister|my sister', 'tu hermana|mi hermana', 'sè ou|sè mwen'],
+  ['👵', 'ta grand-mère|ma grand-mère', 'your grandmother|my grandmother', 'tu abuela|mi abuela', 'grann ou|grann mwen'], ['👴', 'ton grand-père|mon grand-père', 'your grandfather|my grandfather', 'tu abuelo|mi abuelo', 'granpapa ou|granpapa mwen'],
+  ['🧑', 'ton ami|mon ami', 'your friend|my friend', 'tu amigo|mi amigo', 'zanmi ou|zanmi mwen'], ['👶', 'ton enfant|mon enfant', 'your child|my child', 'tu hijo|mi hijo', 'pitit ou|pitit mwen']]),
+ home: LA([
+  ['🍳', 'une cuisine|la cuisine', 'a kitchen|the kitchen', 'una cocina|la cocina', 'yon kizin|kizin nan'], ['🛏️', 'une chambre|la chambre', 'a bedroom|the bedroom', 'una habitación|la habitación', 'yon chanm|chanm nan'],
+  ['🛋️', 'un salon|le salon', 'a living room|the living room', 'una sala|la sala', 'yon salon|salon an'], ['🚪', 'une porte|la porte', 'a door|the door', 'una puerta|la puerta', 'yon pòt|pòt la'],
+  ['🖼️', 'une fenêtre|la fenêtre', 'a window|the window', 'una ventana|la ventana', 'yon fenèt|fenèt la'], ['🛌', 'un lit|le lit', 'a bed|the bed', 'una cama|la cama', 'yon kabann|kabann nan'],
+  ['🌳', 'un jardin|le jardin', 'a garden|the garden', 'un jardín|el jardín', 'yon jaden|jaden an'], ['🍽️', 'une table|la table', 'a table|the table', 'una mesa|la mesa', 'yon tab|tab la']]),
+ clothes: LA([
+  ['👔', 'une chemise|la chemise', 'a shirt|the shirt', 'una camisa|la camisa', 'yon chemiz|chemiz la'], ['👖', 'un pantalon|le pantalon', 'a pair of pants|the pants', 'un pantalón|el pantalón', 'yon pantalon|pantalon an'],
+  ['👗', 'une robe|la robe', 'a dress|the dress', 'un vestido|el vestido', 'yon wòb|wòb la'], ['👟', 'des chaussures|les chaussures', 'some shoes|the shoes', 'unos zapatos|los zapatos', 'kèk soulye|soulye yo'],
+  ['🎩', 'un chapeau|le chapeau', 'a hat|the hat', 'un sombrero|el sombrero', 'yon chapo|chapo a'], ['👜', 'un sac|le sac', 'a bag|the bag', 'un bolso|el bolso', 'yon sak|sak la'],
+  ['🧥', 'une veste|la veste', 'a jacket|the jacket', 'una chaqueta|la chaqueta', 'yon vès|vès la'], ['🩳', 'une jupe|la jupe', 'a skirt|the skirt', 'una falda|la falda', 'yon jip|jip la']]),
+ hours: LW([
+  ['🕑', 'à deux heures', 'at two o’clock', 'a las dos', 'a de è'], ['🕒', 'à trois heures', 'at three o’clock', 'a las tres', 'a twa è'], ['🕓', 'à quatre heures', 'at four o’clock', 'a las cuatro', 'a kat è'],
+  ['🕔', 'à cinq heures', 'at five o’clock', 'a las cinco', 'a senk è'], ['🕕', 'à six heures', 'at six o’clock', 'a las seis', 'a sis è'], ['🕖', 'à sept heures', 'at seven o’clock', 'a las siete', 'a sèt è'],
+  ['🕗', 'à huit heures', 'at eight o’clock', 'a las ocho', 'a wit è'], ['🕘', 'à neuf heures', 'at nine o’clock', 'a las nueve', 'a nèf è'], ['🕙', 'à dix heures', 'at ten o’clock', 'a las diez', 'a dis è'],
+  ['🕛', 'à midi', 'at noon', 'a mediodía', 'a midi']], 'w'),
+ sky: LW([['🌧️', 'de la pluie', 'rain', 'lluvia', 'lapli'], ['☀️', 'du soleil', 'sun', 'sol', 'solèy'], ['💨', 'du vent', 'wind', 'viento', 'van'], ['☁️', 'des nuages', 'clouds', 'nubes', 'nyaj'], ['🌫️', 'du brouillard', 'fog', 'niebla', 'bwouya'], ['⛈️', 'une tempête', 'a storm', 'una tormenta', 'yon tanpèt']], 'w'),
+ feel: LW([['🥵', 'chaud', 'hot', 'calor', 'cho'], ['🥶', 'froid', 'cold', 'frío', 'frèt'], ['😎', 'beau', 'nice', 'buen tiempo', 'bèl'], ['🌧️', 'mauvais', 'bad', 'mal tiempo', 'move']], 'w'),
+ ache: LW([['🤕', 'à la tête', 'head', 'la cabeza', 'tèt'], ['🤢', 'au ventre', 'stomach', 'el estómago', 'vant'], ['🔙', 'au dos', 'back', 'la espalda', 'do'], ['😷', 'à la gorge', 'throat', 'la garganta', 'gòj'], ['✋', 'à la main', 'hand', 'la mano', 'men'], ['🦶', 'au pied', 'foot', 'el pie', 'pye']], 'w')
+});
+Object.assign(PAT, {
+ where: P('a', 'd', T('Où est {x} ?', 'Where is {x}?', '¿Dónde está {x}?', 'Ki kote {x} ye ?'), T('{x} est à la maison.', '{x} is at home.', '{x} está en casa.', '{x} lakay.')),
+ how: P('a', 'd', T('Comment va {x} ?', 'How is {x}?', '¿Cómo está {x}?', 'Kijan {x} ye ?'), T('{x} va bien, merci.', '{x} is fine, thanks.', '{x} está bien, gracias.', '{x} byen, mèsi.')),
+ room: P('d', 'd', T('Où est {x} ?', 'Where is {x}?', '¿Dónde está {x}?', 'Ki kote {x} ye ?'), T('{x} est ici, à gauche.', '{x} is here, on the left.', '{x} está aquí, a la izquierda.', '{x} la a, sou bò goch.')),
+ there: P('a', 'a', T('Il y a {x} ici ?', 'Is there {x} here?', '¿Hay {x} aquí?', 'Èske gen {x} la a ?'), T('Oui, il y a {x} ici.', 'Yes, there is {x} here.', 'Sí, hay {x} aquí.', 'Wi, gen {x} la a.')),
+ tryOn: P('d', 'd', T('Je peux essayer {x} ?', 'Can I try on {x}?', '¿Puedo probarme {x}?', 'Èske m ka eseye {x} ?'), T('Bien sûr, essayez {x}.', 'Of course, try on {x}.', 'Claro, pruébese {x}.', 'Byen sèten, eseye {x}.')),
+ hour: P('w', 'w', T('On se retrouve {x} ?', 'Shall we meet {x}?', '¿Nos vemos {x}?', 'N a wè {x} ?'), T('D’accord, {x} !', 'Okay, {x}!', '¡De acuerdo, {x}!', 'Dakò, {x} !')),
+ leaves: P('w', 'w', T('Le bus part {x}.', 'The bus leaves {x}.', 'El autobús sale {x}.', 'Bis la ap pati {x}.'), T('Parfait, {x}, merci !', 'Perfect, {x}, thanks!', 'Perfecto, {x}, ¡gracias!', 'Pafè, {x}, mèsi !')),
+ sky: P('w', 'w', T('Il y a {x} aujourd’hui ?', 'Do we have {x} today?', '¿Hay {x} hoy?', 'Èske gen {x} jodi a ?'), T('Oui, il y a {x} aujourd’hui.', 'Yes, we have {x} today.', 'Sí, hoy hay {x}.', 'Wi, gen {x} jodi a.')),
+ feel: P('w', 'w', T('Il fait {x} ?', 'Is it {x}?', '¿Hace {x}?', 'Èske li {x} ?'), T('Oui, il fait {x}.', 'Yes, it’s {x}.', 'Sí, hace {x}.', 'Wi, li {x}.')),
+ ache: P('w', 'w', T('J’ai mal {x}.', 'My {x} hurts.', 'Me duele {x}.', '{x} mwen fè mal.'), T('Je vois, vous avez mal {x}.', 'I see, your {x} hurts.', 'Entiendo, le duele {x}.', 'Mwen wè, {x} ou fè mal.'))
+});
+expand('family', PAT.where, LEX.family, range(0, 8)); expand('family', PAT.how, LEX.family, range(0, 4));
+expand('home', PAT.room, LEX.home, range(0, 8)); expand('home', PAT.there, LEX.home, range(0, 4));
+expand('weather', PAT.sky, LEX.sky, range(0, 6)); expand('weather', PAT.feel, LEX.feel, range(0, 4));
+expand('clothes', PAT.want, LEX.clothes, range(0, 8)); expand('clothes', PAT.have, LEX.clothes, range(0, 4)); expand('clothes', PAT.tryOn, LEX.clothes, range(0, 4));
+expand('time', PAT.hour, LEX.hours, range(0, 10)); expand('time', PAT.leaves, LEX.hours, range(0, 5));
+expand('body', PAT.ache, LEX.ache, range(0, 6));
+var TITLES2 = {};
+
+
+var ORDER = ['welcome', 'numbers', 'days', 'colors', 'family', 'numbers2', 'market', 'bakery', 'cafe', 'clothes', 'home', 'weather', 'bus', 'time', 'school', 'office', 'body'];
+var ZONES = [{ k: 'zone1', ids: ['welcome', 'numbers', 'days', 'colors', 'family', 'numbers2'] }, { k: 'zone2', ids: ['market', 'bakery', 'cafe', 'clothes', 'home', 'weather'] }, { k: 'zone3', ids: ['bus', 'time', 'school', 'office', 'body'] }];
 ORDER.forEach(function (id) { DEF[id].ex.forEach(function (e, i) { e.id = id + ':' + i; }); });
 
 var UI = {
@@ -373,7 +433,7 @@ function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0
 function lev(a, b) { var m = a.length, n = b.length, d = [], i, j; for (i = 0; i <= m; i++) d[i] = [i]; for (j = 0; j <= n; j++) d[0][j] = j; for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
 function tokMatch(a, b) { if (a === b) return true; if (Math.min(a.length, b.length) < 4) return false; var m = Math.max(a.length, b.length), d = lev(a, b); return m <= 5 ? d <= 1 : 1 - d / m >= .78; }
 var FILL = 'mwen merci thanks gracias mesi bien sur tres alors aussi vous votre vos nous pour cela fait voici course sure very well here your you the this that for are have claro muy aqui tiene usted sus para estoy byen seten anpil tre pou nou'.split(' ');
-var ART = 'le la les l un une des du de d the a an some el los las unos unas un una yon kek ti yo lan nan au aux al to ale pou en'.split(' ');
+var ART = 'ma mon mes my mi mis mwen le la les l un une des du de d the a an some el los las unos unas un una yon kek ti yo lan nan au aux al to ale pou en'.split(' ');
 function content(toks) { var c = toks.filter(function (t) { return (t.length >= 4 || /\d/.test(t)) && FILL.indexOf(t) < 0; }); return c.length ? c : toks.filter(function (t) { return t.length >= 2; }); }
 function cands(ex, L) { return [fill(ex[1][L])].concat(((ex[3] && ex[3][L]) || []).map(fill)); }
 function judge(input, ex, L) {
