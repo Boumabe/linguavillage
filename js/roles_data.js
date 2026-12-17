@@ -318,7 +318,7 @@ function expand(uid, pat, items, idxs) {
     var X = items[i], Y = items[(i + 3) % items.length], say = {}, ok = {}, bad = {}, req = {};
     if (Y === X) Y = items[(i + 1) % items.length];
     LANGS.forEach(function (l) {
-      var cp = function (tpl, v) { return tpl.indexOf('{x}') === 0 ? v.charAt(0).toUpperCase() + v.slice(1) : v; };
+      var cp = function (tpl, v) { return tpl.replace(/^[¿¡]/, '').indexOf('{x}') === 0 ? v.charAt(0).toUpperCase() + v.slice(1) : v; };
       say[l] = pat.say[l].replace('{x}', cp(pat.say[l], X[pat.sk][l])); ok[l] = pat.okT[l].replace('{x}', cp(pat.okT[l], X[pat.ok][l])); bad[l] = pat.okT[l].replace('{x}', cp(pat.okT[l], Y[pat.ok][l])); req[l] = X[pat.ok][l];
     });
     var e = [say, ok, bad]; e.em = X.em; e.req = req; DEF[uid].ex.push(e);
@@ -395,8 +395,81 @@ expand('body', PAT.ache, LEX.ache, range(0, 6));
 var TITLES2 = {};
 
 
-var ORDER = ['welcome', 'numbers', 'days', 'colors', 'family', 'numbers2', 'market', 'bakery', 'cafe', 'clothes', 'home', 'weather', 'bus', 'time', 'school', 'office', 'body'];
-var ZONES = [{ k: 'zone1', ids: ['welcome', 'numbers', 'days', 'colors', 'family', 'numbers2'] }, { k: 'zone2', ids: ['market', 'bakery', 'cafe', 'clothes', 'home', 'weather'] }, { k: 'zone3', ids: ['bus', 'time', 'school', 'office', 'body'] }];
+/* ═══════════════ LOT 2 : 7 unités de plus (sensations, prix, restaurant, directions, métiers, actions, loisirs) ═══════════════ */
+var NOTES = T('Place du village', 'Village square', 'Plaza del pueblo', 'Plas vilaj la'), BIENV = T('Bienvenue', 'Welcome', 'Bienvenido', 'Byenveni');
+DEF.feelings = { scene: 'welcome', emoji: '😊', color: '#e0a000', model: null, back: null, role: T('Ami', 'Friend', 'Amigo', 'Zanmi'), place: NOTES, sign: BIENV, ai: null, ex: [], title: T('Faim, soif, fatigue…', 'Hungry, thirsty, tired…', 'Hambre, sed, sueño…', 'Grangou, swaf, fatig…') };
+DEF.prices = { scene: 'market', emoji: '💰', color: '#3b8b3b', model: 'marketvendor', back: { name: 'marketshop', h: 5.2 }, role: T('Caissier', 'Cashier', 'Cajero', 'Kesye'), place: T('La caisse', 'Checkout', 'La caja', 'Kès la'), sign: T('Caisse', 'Checkout', 'Caja', 'Kès'), ai: null, ex: [], title: T('Les prix', 'Prices', 'Los precios', 'Pri yo') };
+DEF.restaurant = { scene: 'cafe', emoji: '🍛', color: '#b5481c', model: 'waiter', back: { name: 'cafebuilding', h: 6 }, role: T('Serveur', 'Waiter', 'Camarero', 'Sèvè'), place: T('Restaurant', 'Restaurant', 'Restaurante', 'Restoran'), sign: T('Restaurant', 'Restaurant', 'Restaurante', 'Restoran'), ai: null, ex: [], title: T('Au restaurant', 'At the restaurant', 'En el restaurante', 'Nan restoran') };
+DEF.directions = { scene: 'welcome', emoji: '🧭', color: '#2a6f97', model: null, back: null, role: T('Passant', 'Passer-by', 'Transeúnte', 'Pasan'), place: NOTES, sign: BIENV, ai: null, ex: [], title: T('Les directions', 'Directions', 'Las direcciones', 'Direksyon yo') };
+DEF.jobs = { scene: 'office', emoji: '👷', color: '#6d4c9f', model: 'officeworker', back: { name: 'mairie', h: 6.5 }, role: T('Réceptionniste', 'Receptionist', 'Recepcionista', 'Resepsyonis'), place: T('Mairie', 'Town hall', 'Ayuntamiento', 'Mari'), sign: T('Mairie', 'Town hall', 'Ayuntamiento', 'Mari'), ai: null, ex: [], title: T('Les métiers', 'Jobs', 'Los oficios', 'Metye yo') };
+DEF.verbs = { scene: 'welcome', emoji: '🏃', color: '#d65a31', model: null, back: null, role: T('Habitant', 'Villager', 'Habitante', 'Moun vilaj la'), place: NOTES, sign: BIENV, ai: null, ex: [], title: T('Les actions du quotidien', 'Daily actions', 'Acciones diarias', 'Aksyon chak jou') };
+DEF.leisure = { scene: 'welcome', emoji: '🎵', color: '#9b59b6', model: null, back: null, role: T('Ami', 'Friend', 'Amigo', 'Zanmi'), place: NOTES, sign: BIENV, ai: null, ex: [], title: T('Les loisirs', 'Hobbies', 'Pasatiempos', 'Lwazi') };
+DEF.restaurant.ex.push(
+ [T('Bonsoir, nous avons réservé.', 'Good evening, we have a reservation.', 'Buenas noches, tenemos una reserva.', 'Bonswa, nou fè yon rezèvasyon.'), T('Bienvenue, suivez-moi à votre table.', 'Welcome, follow me to your table.', 'Bienvenidos, síganme a su mesa.', 'Byenvini, swiv mwen nan tab nou an.'), T('Voici votre addition.', 'Here is your bill.', 'Aquí tiene su cuenta.', 'Men bòdwo ou.')],
+ [T('Quel est le plat du jour ?', 'What is today’s special?', '¿Cuál es el plato del día?', 'Kisa ki plat jou a ?'), T('Le plat du jour est le poisson grillé.', 'Today’s special is the grilled fish.', 'El plato del día es el pescado a la parrilla.', 'Plat jou a se pwason boukannen an.'), T('Le restaurant ferme à dix heures.', 'The restaurant closes at ten.', 'El restaurante cierra a las diez.', 'Restoran an fèmen a dis è.')],
+ [T('C’est épicé ?', 'Is it spicy?', '¿Es picante?', 'Èske li pike ?'), T('Un peu. Voulez-vous moins de piment ?', 'A little. Would you like less pepper?', 'Un poco. ¿Quiere menos picante?', 'Yon ti kras. Èske ou vle mwens piman ?'), T('Oui, il est midi.', 'Yes, it is noon.', 'Sí, es mediodía.', 'Wi, li midi.')],
+ [T('Je suis allergique aux arachides.', 'I’m allergic to peanuts.', 'Soy alérgico a los cacahuetes.', 'Mwen alèjik ak pistach.'), T('Pas de problème, je préviens la cuisine.', 'No problem, I’ll tell the kitchen.', 'Sin problema, aviso a la cocina.', 'Pa gen pwoblèm, m ap di kizin nan.'), T('Voilà un ticket pour la plage.', 'Here’s a ticket to the beach.', 'Aquí tiene un boleto a la playa.', 'Men yon tikè pou ale nan plaj la.')],
+ [T('C’était excellent !', 'It was excellent!', '¡Estaba excelente!', 'Li te ekselan !'), T('Merci, nous sommes ravis !', 'Thank you, we’re delighted!', '¡Gracias, nos alegra mucho!', 'Mèsi, nou kontan anpil !'), T('Je voudrais un autre dessert.', 'I’d like another dessert.', 'Quisiera otro postre.', 'Mwen ta renmen yon lòt desè.')],
+ [T('Pouvez-vous apporter de l’eau ?', 'Could you bring some water?', '¿Puede traer agua?', 'Èske ou ka pote dlo ?'), T('Bien sûr, je vous apporte de l’eau.', 'Of course, I’ll bring you some water.', 'Claro, le traigo agua.', 'Byen sèten, m ap pote dlo pou ou.'), T('Bien sûr, je vous apporte l’addition.', 'Of course, I’ll bring you the bill.', 'Claro, le traigo la cuenta.', 'Byen sèten, m ap pote bòdwo a pou ou.')]
+);
+DEF.prices.ex.push(
+ [T('C’est trop cher !', 'That’s too expensive!', '¡Es muy caro!', 'Li two chè !'), T('Je vous fais un meilleur prix.', 'I’ll give you a better price.', 'Le hago un mejor precio.', 'M ap ba ou yon pi bon pri.'), T('Il fait très chaud.', 'It’s very hot.', 'Hace mucho calor.', 'Li cho anpil.')],
+ [T('Pouvez-vous me rendre la monnaie ?', 'Can you give me change?', '¿Puede darme el cambio?', 'Èske ou ka ban m monnen an ?'), T('Voilà votre monnaie.', 'Here is your change.', 'Aquí tiene su cambio.', 'Men monnen ou.'), T('Voilà votre ticket.', 'Here is your ticket.', 'Aquí tiene su boleto.', 'Men tikè ou.')],
+ [T('Combien ça coûte ?', 'How much is it?', '¿Cuánto cuesta?', 'Konbyen li koute ?'), T('Ça coûte cinquante gourdes.', 'It costs fifty gourdes.', 'Cuesta cincuenta gourdes.', 'Li koute senkant goud.'), T('C’est dans cinquante minutes.', 'It’s in fifty minutes.', 'Es en cincuenta minutos.', 'Se nan senkant minit.')]
+);
+DEF.directions.ex.push(
+ [T('Excusez-moi, où est la banque ?', 'Excuse me, where is the bank?', 'Disculpe, ¿dónde está el banco?', 'Eskize m, ki kote bank la ye ?'), T('Tournez à gauche, puis allez tout droit.', 'Turn left, then go straight.', 'Gire a la izquierda y siga recto.', 'Vire agoch, apre ale tou dwat.'), T('Il est midi.', 'It is noon.', 'Es mediodía.', 'Li midi.')],
+ [T('C’est loin ?', 'Is it far?', '¿Está lejos?', 'Èske li lwen ?'), T('Non, c’est à cinq minutes.', 'No, it’s five minutes away.', 'No, está a cinco minutos.', 'Non, li nan senk minit.'), T('Oui, je suis boulanger.', 'Yes, I’m a baker.', 'Sí, soy panadero.', 'Wi, mwen se boulanje.')],
+ [T('Merci beaucoup !', 'Thank you very much!', '¡Muchas gracias!', 'Mèsi anpil !'), T('Je vous en prie, bonne route !', 'You’re welcome, have a good trip!', 'De nada, ¡buen viaje!', 'Pa dekwa, bon wout !'), T('Je voudrais un café.', 'I’d like a coffee.', 'Quisiera un café.', 'Mwen ta renmen yon kafe.')]
+);
+Object.assign(LEX, {
+ dishes: LA([
+  ['🍛', 'du riz aux haricots|le riz aux haricots', 'rice and beans|the rice and beans', 'arroz con frijoles|el arroz con frijoles', 'diri ak pwa|diri ak pwa a'], ['🍗', 'du poulet frit|le poulet frit', 'fried chicken|the fried chicken', 'pollo frito|el pollo frito', 'poul fri|poul fri a'],
+  ['🥓', 'du porc frit|le porc frit', 'fried pork|the fried pork', 'cerdo frito|el cerdo frito', 'griyo|griyo a'], ['🍌', 'des bananes frites|les bananes frites', 'fried plantains|the fried plantains', 'plátanos fritos|los plátanos fritos', 'bannann peze|bannann peze a'],
+  ['🍲', 'de la soupe joumou|la soupe joumou', 'pumpkin soup|the pumpkin soup', 'sopa de calabaza|la sopa de calabaza', 'soup joumou|soup joumou an'], ['🐟', 'du poisson grillé|le poisson grillé', 'grilled fish|the grilled fish', 'pescado a la parrilla|el pescado a la parrilla', 'pwason boukannen|pwason boukannen an'],
+  ['🍮', 'un dessert|le dessert', 'a dessert|the dessert', 'un postre|el postre', 'yon desè|desè a']]),
+ sense: LA([
+  ['😋', 'j’ai faim|tu as faim', 'I’m hungry|you’re hungry', 'tengo hambre|tienes hambre', 'm grangou|ou grangou'], ['🥤', 'j’ai soif|tu as soif', 'I’m thirsty|you’re thirsty', 'tengo sed|tienes sed', 'm swaf|ou swaf'],
+  ['😨', 'j’ai peur|tu as peur', 'I’m afraid|you’re afraid', 'tengo miedo|tienes miedo', 'm pè|ou pè'], ['😴', 'j’ai sommeil|tu as sommeil', 'I’m sleepy|you’re sleepy', 'tengo sueño|tienes sueño', 'm gen somèy|ou gen somèy'],
+  ['🥵', 'j’ai chaud|tu as chaud', 'I’m hot|you’re hot', 'tengo calor|tienes calor', 'm cho|ou cho'], ['🥶', 'j’ai froid|tu as froid', 'I’m cold|you’re cold', 'tengo frío|tienes frío', 'm frèt|ou frèt']]),
+ verbs: LW([
+  ['🍽️', 'mange', 'eat', 'como', 'manje'], ['💼', 'travaille', 'work', 'trabajo', 'travay'], ['🚶', 'marche', 'walk', 'camino', 'mache'], ['📖', 'lis', 'read', 'leo', 'li'],
+  ['☕', 'bois du café', 'drink coffee', 'bebo café', 'bwè kafe'], ['📻', 'écoute la radio', 'listen to the radio', 'escucho la radio', 'koute radyo'], ['🍳', 'cuisine', 'cook', 'cocino', 'kwit manje'], ['✏️', 'étudie', 'study', 'estudio', 'etidye']], 'w'),
+ jobs: LW([
+  ['🩺', 'médecin', 'a doctor', 'médico', 'doktè'], ['👩‍🏫', 'professeur', 'a teacher', 'profesor', 'pwofesè'], ['👨‍🍳', 'cuisinier', 'a cook', 'cocinero', 'kizinye'], ['🚌', 'chauffeur', 'a driver', 'conductor', 'chofè'],
+  ['🌾', 'agriculteur', 'a farmer', 'agricultor', 'kiltivatè'], ['🎣', 'pêcheur', 'a fisherman', 'pescador', 'pechè'], ['🏪', 'commerçant', 'a merchant', 'comerciante', 'komèsan'], ['🥖', 'boulanger', 'a baker', 'panadero', 'boulanje']], 'w'),
+ dirs: LW([
+  ['⬅️', 'à gauche', 'on the left', 'a la izquierda', 'sou bò goch'], ['➡️', 'à droite', 'on the right', 'a la derecha', 'sou bò dwat'], ['⬆️', 'tout droit', 'straight ahead', 'todo recto', 'tou dwat'], ['📍', 'près d’ici', 'near here', 'cerca de aquí', 'toupre isit la'],
+  ['🛣️', 'loin d’ici', 'far from here', 'lejos de aquí', 'lwen isit la'], ['👀', 'devant', 'in front', 'enfrente', 'devan'], ['🔙', 'derrière', 'behind', 'detrás', 'dèyè'], ['↔️', 'en face', 'opposite', 'en frente', 'anfas']], 'w'),
+ fun: LW([
+  ['🎵', 'la musique', 'music', 'la música', 'mizik'], ['⚽', 'le football', 'football', 'el fútbol', 'foutbòl'], ['🏖️', 'la plage', 'the beach', 'la playa', 'plaj la'], ['👩‍🍳', 'cuisiner', 'cooking', 'cocinar', 'kwit manje'],
+  ['📚', 'lire', 'reading', 'leer', 'li'], ['💃', 'danser', 'dancing', 'bailar', 'danse'], ['🏊', 'nager', 'swimming', 'nadar', 'naje'], ['🎤', 'chanter', 'singing', 'cantar', 'chante']], 'w')
+});
+LEX.coins = LEX.n2.concat(LEX.n1.slice(5));
+Object.assign(PAT, {
+ more: P('a', 'a', T('Encore {x}, s’il vous plaît.', 'More {x}, please.', 'Más {x}, por favor.', 'Ankò {x}, tanpri.'), T('Tout de suite, encore {x}.', 'Right away, more {x}.', 'Enseguida, más {x}.', 'Touswit, ankò {x}.')),
+ sense: P('a', 'd', T('{x}.', '{x}.', '{x}.', '{x}.'), T('Ah, {x} ?', 'Oh, {x}?', 'Ah, ¿{x}?', 'Ah, {x} ?')),
+ sense2: P('d', 'a', T('{x} ?', '{x}?', '¿{x}?', '{x} ?'), T('Oui, {x}.', 'Yes, {x}.', 'Sí, {x}.', 'Wi, {x}.')),
+ coins: P('w', 'w', T('J’ai {x} gourdes, ça suffit ?', 'I have {x} gourdes, is that enough?', 'Tengo {x} gourdes, ¿alcanza?', 'M gen {x} goud, èske sa ase ?'), T('Oui, {x} gourdes, c’est parfait.', 'Yes, {x} gourdes is perfect.', 'Sí, {x} gourdes es perfecto.', 'Wi, {x} goud, sa ase.')),
+ dirq: P('w', 'w', T('La mairie est {x}, non ?', 'The town hall is {x}, right?', 'El ayuntamiento está {x}, ¿no?', 'Mari a {x}, pa vre ?'), T('Oui, la mairie est {x}.', 'Yes, the town hall is {x}.', 'Sí, el ayuntamiento está {x}.', 'Wi, mari a {x}.')),
+ morning: P('w', 'w', T('Le matin, je {x}.', 'In the morning, I {x}.', 'Por la mañana, {x}.', 'Nan maten, mwen {x}.'), T('Moi aussi, le matin, je {x}.', 'Me too, in the morning I {x}.', 'Yo también, por la mañana, {x}.', 'Mwen tou, nan maten, mwen {x}.')),
+ evening: P('w', 'w', T('Le soir, je {x}.', 'In the evening, I {x}.', 'Por la noche, {x}.', 'Nan aswè, mwen {x}.'), T('Moi aussi, le soir, je {x}.', 'Me too, in the evening I {x}.', 'Yo también, por la noche, {x}.', 'Mwen tou, nan aswè, mwen {x}.')),
+ job: P('w', 'w', T('Tu es {x} ?', 'Are you {x}?', '¿Eres {x}?', 'Èske ou se {x} ?'), T('Oui, je suis {x}.', 'Yes, I’m {x}.', 'Sí, soy {x}.', 'Wi, mwen se {x}.')),
+ job2: P('w', 'w', T('Mon frère est {x}.', 'My brother is {x}.', 'Mi hermano es {x}.', 'Frè mwen se {x}.'), T('Ah oui, ton frère est {x} !', 'Oh really, your brother is {x}!', 'Ah sí, ¡tu hermano es {x}!', 'A wi, frè ou se {x} !')),
+ likes: P('w', 'w', T('Tu aimes {x} ?', 'Do you like {x}?', '¿Te gusta {x}?', 'Èske ou renmen {x} ?'), T('Oui, j’aime beaucoup {x}.', 'Yes, I really like {x}.', 'Sí, me gusta mucho {x}.', 'Wi, mwen renmen {x} anpil.')),
+ hobby: P('w', 'w', T('Mon passe-temps préféré, c’est {x}.', 'My favorite hobby is {x}.', 'Mi pasatiempo favorito es {x}.', 'Pasyon mwen se {x}.'), T('Ah oui, ton passe-temps préféré, c’est {x} !', 'Oh yes, your favorite hobby is {x}!', 'Ah sí, ¡tu pasatiempo favorito es {x}!', 'A wi, pasyon ou se {x} !'))
+});
+expand('feelings', PAT.sense, LEX.sense, range(0, 6)); expand('feelings', PAT.sense2, LEX.sense, range(0, 6));
+expand('prices', PAT.coins, LEX.coins, range(0, 14));
+expand('restaurant', PAT.order, LEX.dishes, range(0, 7)); expand('restaurant', PAT.more, LEX.dishes, range(0, 4));
+expand('directions', PAT.dirq, LEX.dirs, range(0, 8));
+expand('jobs', PAT.job, LEX.jobs, range(0, 8)); expand('jobs', PAT.job2, LEX.jobs, range(0, 4));
+expand('verbs', PAT.morning, LEX.verbs, range(0, 8)); expand('verbs', PAT.evening, LEX.verbs, range(0, 6));
+expand('leisure', PAT.likes, LEX.fun, range(0, 8)); expand('leisure', PAT.hobby, LEX.fun, range(0, 5));
+
+
+var ORDER = ['welcome', 'numbers', 'days', 'colors', 'family', 'feelings', 'numbers2', 'market', 'prices', 'bakery', 'cafe', 'restaurant', 'clothes', 'home', 'weather', 'bus', 'directions', 'time', 'school', 'office', 'jobs', 'verbs', 'leisure', 'body'];
+var ZONES = [{ k: 'zone1', ids: ['welcome', 'numbers', 'days', 'colors', 'family', 'feelings', 'numbers2'] }, { k: 'zone2', ids: ['market', 'prices', 'bakery', 'cafe', 'restaurant', 'clothes', 'home', 'weather'] }, { k: 'zone3', ids: ['bus', 'directions', 'time', 'school', 'office', 'jobs', 'verbs', 'leisure', 'body'] }];
 ORDER.forEach(function (id) { DEF[id].ex.forEach(function (e, i) { e.id = id + ':' + i; }); });
 
 var UI = {
@@ -433,7 +506,7 @@ function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0
 function lev(a, b) { var m = a.length, n = b.length, d = [], i, j; for (i = 0; i <= m; i++) d[i] = [i]; for (j = 0; j <= n; j++) d[0][j] = j; for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
 function tokMatch(a, b) { if (a === b) return true; if (Math.min(a.length, b.length) < 4) return false; var m = Math.max(a.length, b.length), d = lev(a, b); return m <= 5 ? d <= 1 : 1 - d / m >= .78; }
 var FILL = 'mwen merci thanks gracias mesi bien sur tres alors aussi vous votre vos nous pour cela fait voici course sure very well here your you the this that for are have claro muy aqui tiene usted sus para estoy byen seten anpil tre pou nou'.split(' ');
-var ART = 'ma mon mes my mi mis mwen le la les l un une des du de d the a an some el los las unos unas un una yon kek ti yo lan nan au aux al to ale pou en'.split(' ');
+var ART = 'tu as ai j you re tienes tengo ou m ma mon mes my mi mis mwen le la les l un une des du de d the a an some el los las unos unas un una yon kek ti yo lan nan au aux al to ale pou en'.split(' ');
 function content(toks) { var c = toks.filter(function (t) { return (t.length >= 4 || /\d/.test(t)) && FILL.indexOf(t) < 0; }); return c.length ? c : toks.filter(function (t) { return t.length >= 2; }); }
 function cands(ex, L) { return [fill(ex[1][L])].concat(((ex[3] && ex[3][L]) || []).map(fill)); }
 function judge(input, ex, L) {
