@@ -357,8 +357,8 @@ function domBuild() {
   canvas = $('rsCanvas');
   $('rsBack').onclick = function () { showScreen('screen-roles'); };
   $('rsTime').onclick = function () { timeMode = (timeMode + 1) % 4; $('rsTime').textContent = TI[timeMode]; applyTime(); };
-  $('rsSpeak').onclick = function () { if (active) speak(D.fill(DEF[rid].ex[active.i][0][tl()])); };
-  $('rsHint').onclick = function () { if (!active) return; if (active.mode === 1 || active.mode === 2) active.peek = true; $('rsHintTxt').textContent = D.fill(DEF[rid].ex[active.i][0][nl()]); };
+  $('rsSpeak').onclick = function () { if (active) speak(D.fill((active.cur || DEF[rid].ex[active.i])[0][tl()])); };
+  $('rsHint').onclick = function () { if (!active) return; if (active.mode === 1 || active.mode === 2) active.peek = true; $('rsHintTxt').textContent = D.fill((active.cur || DEF[rid].ex[active.i])[0][nl()]); };
   root.addEventListener('pointermove', function (e) { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; });
 }
 function speak(txt) {
@@ -389,9 +389,9 @@ function askName(c) {
   $('rsGo').onclick = go; inp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); go(); } };
   setTimeout(function () { try { inp.focus(); } catch (err) {} }, 60);
 }
-function ask(c) {
-  active = c; var L = tl(), e = DEF[rid].ex[c.i], m = MODES[c.mode];
-  if (rid === 'welcome' && c.i === 1 && window.S && !S.playerName) {
+function ask(c, e2) {
+  active = c; var L = tl(), e = e2 || DEF[rid].ex[c.i], m = MODES[c.mode]; c.cur = e;
+  if (!e2 && rid === 'welcome' && c.i === 1 && window.S && !S.playerName) {
     $('rsSay').textContent = D.fill(e[0][L]); $('rsHintTxt').textContent = m.tr ? D.fill(e[0][nl()]) : ''; $('rsFb').textContent = '';
     $('rsSheet').hidden = false; lookY = .1; hud(); speak(D.fill(e[0][L])); askName(c); return;
   }
@@ -442,14 +442,14 @@ function buildType(c, e, L) {
 }
 function resolve(c, res, btn) {
   if (c.done) return; c.done = true;
-  var rt = (performance.now() - c.t0) / 1000, L = D.UI[nl()], fb = $('rsFb'), m = MODES[c.mode];
+  var rt = (performance.now() - c.t0) / 1000, L = D.UI[nl()], fb = $('rsFb'), m = MODES[c.mode], e1 = DEF[rid].ex[c.i], chain = !!(e1.next && !c.t2);
   [].forEach.call($('rsOpts').children, function (b) { b.disabled = true; if (b.dataset.ok) b.classList.add('ok'); else if (b === btn) b.classList.add('bad'); });
   [].forEach.call(document.querySelectorAll('#rsBank .rs-w,#rsLine .rs-w'), function (b) { b.disabled = true; });
   ['rsClr', 'rsChk', 'rsHb', 'rsGo', 'rsInp'].forEach(function (id) { var n = $(id); if (n) n.disabled = true; });
-  run.served++; run.rts.push(rt);
+  if (!chain) run.served++; run.rts.push(rt);
   var cr = res.credit; if (cr > 0) { if (c.hints >= 2) cr *= .25; else if (c.hints === 1 || c.peek) cr *= .75; }
-  run.correct += cr;
-  if (!c.prac) D.srsUpdate(rid, c.i, cr);
+  run.correct += cr * (e1.next ? .5 : 1); if (chain) c.cr1 = cr;
+  if (!c.prac && !chain) D.srsUpdate(rid, c.i, e1.next ? (c.cr1 + cr) / 2 : cr);
   var xp = Math.round((m.xp * cr + (cr >= 1 && rt < m.fast ? 5 : 0)) * (c.prac ? .5 : 1)); if (cr >= 1 && rt < m.fast) run.fast++;
   if (xp > 0 && typeof window.gainXP === 'function') window.gainXP(xp, btn);
   if (cr >= .75) { streak++; } else { streak = 0; }
@@ -457,8 +457,8 @@ function resolve(c, res, btn) {
   fb.textContent = (cr >= 1 ? '✓ ' : '') + lbl + (cr >= 1 && rt < m.fast ? ' ⚡' : ''); fb.className = 'rs-fb ' + (cr >= 1 ? 'good' : cr > 0 ? 'part' : 'miss');
   var st1 = D.stats(rid); lan = Math.max(lan, 3 + Math.round(st1.seen / st1.n * (MAXL - 3))); showLans();
   if (typeof window.saveGame === 'function') window.saveGame();
-  c.s = cr > 0 ? 'happy' : 'sad'; c.t = 0; hud();
-  setTimeout(function () { if (active === c) { $('rsSheet').hidden = true; active = null; lookY = 2.4; c.s = 'out'; hud(); } }, res.r === 'perfect' ? 1700 : 3000);
+  if (!chain) { c.s = cr > 0 ? 'happy' : 'sad'; c.t = 0; } hud();
+  setTimeout(function () { if (active === c && chain) { c.done = false; c.t2 = true; ask(c, e1.next); return; } if (active === c) { $('rsSheet').hidden = true; active = null; lookY = 2.4; c.s = 'out'; hud(); } }, res.r === 'perfect' ? 1700 : 3000);
 }
 function finish() {
   run.done = true; var L = D.UI[nl()], id = rid, cor = run.correct, st = D.stars(id);
