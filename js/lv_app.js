@@ -28,6 +28,7 @@ var STR = {
  pf_title: T('Profil', 'Profile', 'Perfil', 'Pwofil'), pf_name: T('Ton prénom', 'Your name', 'Tu nombre', 'Non ou'), pf_learn: T('Langue apprise', 'Language you learn', 'Idioma que aprendes', 'Lang ou ap aprann'), pf_mine: T('Ma langue', 'My language', 'Mi idioma', 'Lang mwen'),
  pf_sound: T('Sons', 'Sounds', 'Sonidos', 'Son'), pf_on: T('Activés', 'On', 'Activados', 'Aktive'), pf_off: T('Coupés', 'Off', 'Silenciados', 'Koupe'),
  pf_pace: T('Nouveautés par jour', 'New phrases per day', 'Novedades por día', 'Nouvote chak jou'), pf_p8: T('Tranquille', 'Relaxed', 'Tranquilo', 'Dousman'), pf_p12: T('Normal', 'Normal', 'Normal', 'Nòmal'), pf_p20: T('Intense', 'Intense', 'Intenso', 'Entans'),
+ pf_gen: T('Pause de réflexion avant les choix', 'Think-first pause before choices', 'Pausa de reflexión antes de las opciones', 'Poz refleksyon anvan chwa yo'), pf_stats: T('Copier mes statistiques', 'Copy my stats', 'Copiar mis estadísticas', 'Kopye estatistik mwen'), pf_copied: T('Copié ✓', 'Copied ✓', 'Copiado ✓', 'Kopye ✓'), pf_intent: T('Mon rappel (si… alors 2 minutes)', 'My reminder (if… then 2 minutes)', 'Mi recordatorio (si… entonces 2 minutos)', 'Rapèl mwen (si… alò 2 minit)'), pf_none: T('Aucun', 'None', 'Ninguno', 'Okenn'),
  pf_streak: T('Série', 'Streak', 'Racha', 'Seri'), pf_steps: T('Maîtrisées', 'Mastered', 'Dominadas', 'Metrize'),
  pf_reset: T('Effacer ma progression', 'Erase my progress', 'Borrar mi progreso', 'Efase pwogrè mwen'), pf_reset2: T('Touche encore pour confirmer', 'Tap again to confirm', 'Toca otra vez para confirmar', 'Tape ankò pou konfime')
 };
@@ -55,6 +56,28 @@ window.gainXP = function (n, elm) {
   if (!n) return; S.xp = (S.xp || 0) + n; touchDay();
   try { if (window.LV_SOUND) LV_SOUND.play('xp'); } catch (e) {}
   floatXP(elm, '+' + n); updateHud(); if (typeof window.saveGame === 'function') window.saveGame();
+};
+
+/* ───────── Journal local (pour mesurer l’effet des règles : retour à J+7, phrases maîtrisées par semaine) ───────── */
+window.LV_LOG = {
+  _d: function () { S.log = S.log || {}; var k = dayKey(), d = S.log[k] = S.log[k] || { n: 0, e: 0, s: 0, m: 0, sas: 0 }; var keys = Object.keys(S.log).sort(); while (keys.length > 30) delete S.log[keys.shift()]; return d; },
+  answer: function (err) { var d = this._d(); d.n++; if (err) d.e++; },
+  session: function (min) { var d = this._d(); d.s++; d.m = Math.round((d.m + min) * 10) / 10; },
+  sas: function () { this._d().sas++; }
+};
+/* ───────── Intention d’implémentation : « Si [moment], alors 2 minutes de village » ───────── */
+var CUE_H = [8, 13, 21];
+window.LV_INTENT = {
+  set: function (k) { S.intent = { cue: k, h: CUE_H[k] }; if (typeof window.saveGame === 'function') window.saveGame(); },
+  clear: function () { S.intent = null; if (typeof window.saveGame === 'function') window.saveGame(); },
+  due: function () { var i = S.intent; if (!i) return false; var h = new Date().getHours(); return h >= i.h - 1 && h <= i.h + 3 && G.lastPlayDate !== dayKey(); },
+  ics: function (k) {
+    try {
+      var d = new Date(), pad = function (n) { return String(n).padStart(2, '0'); }, day = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+      var txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LinguaVillage//FR', 'BEGIN:VEVENT', 'UID:lv-intent@linguavillage', 'DTSTAMP:' + day + 'T000000Z', 'DTSTART:' + day + 'T' + pad(CUE_H[k]) + '0000', 'DURATION:PT5M', 'RRULE:FREQ=DAILY', 'SUMMARY:LinguaVillage - 2 minutes de village', 'DESCRIPTION:' + location.origin + location.pathname, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:2 minutes de village', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar' })); a.download = 'linguavillage.ics'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500);
+    } catch (e) {}
+  }
 };
 
 /* ───────── Écran de démarrage : un seul geste ───────── */
@@ -147,10 +170,15 @@ function renderProfile() {
   langRow(t('pf_learn'), 'targetLang'); langRow(t('pf_mine'), 'nativeLang');
   box.appendChild(el('div', 'lv-h', t('pf_pace'))); var pr = el('div', 'lv-chips');
   [8, 12, 20].forEach(function (n) { var b = el('button', 'lv-chip' + ((S.pace || 12) === n ? ' on' : ''), t('pf_p' + n) + ' · ' + n); b.type = 'button'; b.onclick = function () { S.pace = n; saveGame(); renderProfile(); }; pr.appendChild(b); }); box.appendChild(pr);
+  box.appendChild(el('div', 'lv-h', t('pf_gen'))); var gb = el('button', 'lv-chip on', S.gen === false ? t('pf_off') : t('pf_on')); gb.type = 'button'; gb.onclick = function () { S.gen = S.gen === false; saveGame(); renderProfile(); }; box.appendChild(gb);
+  box.appendChild(el('div', 'lv-h', t('pf_intent'))); var ir = el('div', 'lv-chips');
+  [0, 1, 2].forEach(function (k) { var b = el('button', 'lv-chip' + (S.intent && S.intent.cue === k ? ' on' : ''), D.x('cue' + k)); b.type = 'button'; b.onclick = function () { LV_INTENT.set(k); renderProfile(); }; ir.appendChild(b); });
+  var no = el('button', 'lv-chip' + (!S.intent ? ' on' : ''), t('pf_none')); no.type = 'button'; no.onclick = function () { LV_INTENT.clear(); renderProfile(); }; ir.appendChild(no); box.appendChild(ir);
   box.appendChild(el('div', 'lv-h', t('pf_sound')));
   var on = !(window.LV_SOUND && LV_SOUND.isEnabled && !LV_SOUND.isEnabled());
   var sb = el('button', 'lv-chip on', on ? t('pf_on') : t('pf_off')); sb.type = 'button';
   sb.onclick = function () { try { LV_SOUND.toggle(); } catch (e) {} renderProfile(); }; box.appendChild(sb);
+  var st = el('button', 'lv-btn', t('pf_stats')); st.type = 'button'; st.onclick = function () { try { navigator.clipboard.writeText(JSON.stringify({ log: S.log || {}, xp: S.xp || 0, mastered: D.totals().mastered, total: D.totals().total })); st.textContent = t('pf_copied'); } catch (e) {} }; box.appendChild(st);
   var rs = el('button', 'lv-btn lv-danger', t('pf_reset')); rs.type = 'button';
   rs.onclick = function () { if (!rs.dataset.sure) { rs.dataset.sure = '1'; rs.textContent = t('pf_reset2'); return; } if (typeof resetSave === 'function') resetSave(); location.reload(); };
   box.appendChild(rs);

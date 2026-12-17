@@ -634,6 +634,19 @@ var X = {
  allgood: T('Tout est à jour. Reviens demain !', 'All caught up. Come back tomorrow!', 'Todo al día. ¡Vuelve mañana!', 'Tout ajou. Tounen demen !'), mastered: T('phrases maîtrisées', 'phrases mastered', 'frases dominadas', 'fraz metrize'),
  nextrev: T('Prochaine révision', 'Next review', 'Próximo repaso', 'Pwochen revizyon'), tomorrow: T('demain', 'tomorrow', 'mañana', 'demen'), inh: T('dans quelques heures', 'in a few hours', 'en unas horas', 'nan kèk èdtan'),
  ind: T('dans quelques jours', 'in a few days', 'en unos días', 'nan kèk jou'), soon: T('dans quelques minutes', 'in a few minutes', 'en unos minutos', 'nan kèk minit'),
+ think: T('Formule la réponse dans ta tête…', 'Say the answer in your head…', 'Formula la respuesta en tu mente…', 'Fòmile repons lan nan tèt ou…'), skip: T('Passer', 'Skip', 'Saltar', 'Sote'),
+ retry: T('Bien rattrapé ! Modèle :', 'Nicely recovered! Model:', '¡Bien recuperado! Modelo:', 'Byen rapouse ! Modèl :'), tryagain: T('Pas tout à fait… essaie encore (une chance).', 'Not quite… try again (one chance).', 'No del todo… inténtalo otra vez (una oportunidad).', 'Pa egzakteman… eseye ankò (yon chans).'),
+ trapbadge: T('Piège fréquent', 'Common trap', 'Trampa frecuente', 'Pèlen komen'), levelup: T('Niveau +1 : tu vas vite !', 'Level +1: you’re quick!', 'Nivel +1: ¡vas rápido!', 'Nivo +1 : ou rapid !'),
+ sas: T('Sas de décompression', 'Decompression break', 'Pausa de descompresión', 'Poz dekonpresyon'),
+ sas_slow: T('Tes réponses ralentissent : ton cerveau a besoin d’air.', 'Your answers are slowing down: your brain needs some air.', 'Tus respuestas se ralentizan: tu cerebro necesita aire.', 'Repons ou yo ralanti : sèvo ou bezwen lè.'),
+ sas_err: T('Plusieurs erreurs d’affilée : on souffle un peu.', 'Several mistakes in a row: let’s breathe a little.', 'Varios errores seguidos: respiremos un poco.', 'Plizyè fot youn dèyè lòt : an n respire yon ti kras.'),
+ sas_time: T('Plus de 12 minutes d’effort : bravo, on respire.', 'Over 12 minutes of effort: well done, let’s breathe.', 'Más de 12 minutos de esfuerzo: bravo, respiremos.', 'Plis pase 12 minit efò : bravo, an n respire.'),
+ pause5: T('Pause de 5 minutes', '5-minute break', 'Pausa de 5 minutos', 'Poz 5 minit'), light: T('Continuer en mode léger', 'Continue in light mode', 'Continuar en modo ligero', 'Kontinye an mòd lejè'),
+ onbreak: T('Tu es en pause : reviens dans quelques minutes.', 'You’re on a break: come back in a few minutes.', 'Estás en pausa: vuelve en unos minutos.', 'Ou nan poz : tounen nan kèk minit.'),
+ openwait: T('Marie attend encore ta réponse…', 'Marie is still waiting for your answer…', 'Marie sigue esperando tu respuesta…', 'Mari ap tann repons ou toujou…'), openmore: T('Elle revient avec :', 'She’s coming back with:', 'Vuelve con:', 'Li ap tounen ak :'), openback: T('Marie est revenue !', 'Marie is back!', '¡Marie ha vuelto!', 'Mari tounen !'),
+ intentq: T('Quand reviens-tu ? Si… alors 2 minutes de village.', 'When will you come back? If… then 2 minutes of village.', '¿Cuándo vuelves? Si… entonces 2 minutos de pueblo.', 'Kilè w ap tounen ? Si… alò 2 minit vilaj.'),
+ cue0: T('Après mon café du matin', 'After my morning coffee', 'Después de mi café de la mañana', 'Apre kafe maten mwen'), cue1: T('À midi', 'At noon', 'Al mediodía', 'A midi'), cue2: T('Avant de dormir', 'Before bed', 'Antes de dormir', 'Anvan m dòmi'),
+ intentset: T('C’est noté :', 'Noted:', 'Anotado:', 'Nòte :'), addcal: T('Ajouter à mon calendrier', 'Add to my calendar', 'Añadir a mi calendario', 'Ajoute nan kalandriye m'), intenttime: T('C’est l’heure :', 'It’s time:', 'Es la hora:', 'Se lè a :'),
  done: T('Séance terminée', 'Session complete', 'Sesión completada', 'Sesyon fini'), again: T('Réviser encore', 'Review again', 'Repasar otra vez', 'Revize ankò'), review: T('Révision', 'Review', 'Repaso', 'Revizyon'), stars: T('étoiles', 'stars', 'estrellas', 'zetwal')
 };
 function x(k) { return X[k][nl()]; }
@@ -693,11 +706,13 @@ function newLeft() { var d = window.S && S.dayNew; return (!d || d.k !== todayKe
 function srsUpdate(uid, i, cr) {
   var all = srsAll(), id = uid + ':' + i, r = all[id], now = Date.now();
   if (!r) { r = all[id] = { b: 0, d: 0, n: 0 }; var k = todayKey(); if (!S.dayNew || S.dayNew.k !== k) S.dayNew = { k: k, n: 0 }; S.dayNew.n++; }
+  if (cr < .5) r.e = (r.e || 0) + 1;
   if (cr >= .75) { r.b = Math.min(6, r.b + 1); r.d = now + INT[r.b]; }
   else if (cr >= .25) { r.d = now + Math.max(3e5, INT[r.b] / 2); }
   else { r.b = Math.max(0, r.b - 2); r.d = now + 3e5; }
   r.n++; return r;
 }
+function frequent(uid, i) { var r = srsGet(uid, i); return !!(r && r.e >= 2 && r.b < 4); }
 function modeFor(uid, i) { var r = srsGet(uid, i); return !r || r.b <= 0 ? 0 : r.b === 1 ? 1 : r.b <= 3 ? 2 : 3; }
 function stats(uid) {
   var ex = DEF[uid].ex, n = ex.length, now = Date.now(), s = { n: n, seen: 0, b2: 0, b3: 0, b4: 0, b5: 0, due: 0, unseen: 0 };
@@ -713,7 +728,10 @@ function session(uid, dueOnly) {
   var ex = DEF[uid].ex, now = Date.now(), due = [], unseen = [], seen = [];
   ex.forEach(function (e, i) { var r = srsGet(uid, i); if (!r) unseen.push(i); else { seen.push(i); if (r.d <= now) due.push(i); } });
   due.sort(function (a, b) { var ra = srsGet(uid, a), rb = srsGet(uid, b); return ra.b - rb.b || ra.d - rb.d; });
-  var items = due.slice(0, 6).map(function (i) { return { i: i, mode: modeFor(uid, i), prac: false }; }), nDue = items.length, nNew = 0, left = newLeft();
+  var open = null;
+  if (window.S && S.open && S.open.u === uid && ex[S.open.i] && !dueOnly) { open = S.open.i; S.open = null; due = due.filter(function (i) { return i !== open; }); unseen = unseen.filter(function (i) { return i !== open; }); }
+  var items = due.slice(0, open != null ? 5 : 6).map(function (i) { return { i: i, mode: modeFor(uid, i), prac: false }; }), nDue = items.length, nNew = 0, left = newLeft();
+  if (open != null) { items.unshift({ i: open, mode: modeFor(uid, open), prac: false, open: true }); nDue++; }
   if (!dueOnly) { while (items.length < 6 && unseen.length && left > 0) { var u = unseen.shift(); items.push({ i: u, mode: 0, prac: false }); left--; nNew++; } }
   if (dueOnly && !items.length) return null;
   if (!items.length && !seen.length && unseen.length) { unseen.slice(0, 3).forEach(function (u) { items.push({ i: u, mode: 0, prac: false }); nNew++; }); }
@@ -724,7 +742,8 @@ function session(uid, dueOnly) {
   }
   if (!items.length) return null;
   var kind = free && !nDue && !nNew ? 'free' : (nDue && nNew) ? 'mix' : nNew ? 'new' : 'due';
-  return { uid: uid, items: shuffle(items), kind: kind };
+  var sh = shuffle(items.filter(function (t) { return !t.open; })), op = items.filter(function (t) { return t.open; });
+  return { uid: uid, items: op.concat(sh), kind: kind };
 }
 function totals() {
   var t = { due: 0, mastered: 0, seen: 0, total: 0, left: 0 }, avail = 0;
@@ -749,6 +768,6 @@ function dueLabel(ms) { if (ms == null) return ''; return ms < 36e5 ? x('soon') 
 function dueItems() { var out = [], now = Date.now(), all = srsAll(); for (var k in all) { if (all[k].d <= now) { var p = k.split(':'); if (DEF[p[0]] && unlocked(p[0]) && DEF[p[0]].ex[+p[1]]) out.push({ r: p[0], i: +p[1], b: all[k].b }); } } return out.sort(function (a, b) { return a.b - b.b; }); }
 
 window.LV_ROLES = { DEF: DEF, ORDER: ORDER, ZONES: ZONES, G: G, UI: UI, X: X, x: x, fill: fill, tl: tl, nl: nl, judge: judge, judgeStrict: judgeStrict, maskHint: maskHint, norm: norm,
-  srsGet: srsGet, srsUpdate: srsUpdate, modeFor: modeFor, stats: stats, stars: stars, unlocked: unlocked, session: session, reviewSession: reviewSession, suggest: suggest, totals: totals,
+  srsGet: srsGet, srsUpdate: srsUpdate, frequent: frequent, modeFor: modeFor, stats: stats, stars: stars, unlocked: unlocked, session: session, reviewSession: reviewSession, suggest: suggest, totals: totals,
   levelKey: levelKey, nextId: nextId, nextDue: nextDue, dueLabel: dueLabel, dueItems: dueItems, newLeft: newLeft, shuffle: shuffle, INT: INT };
 })();
