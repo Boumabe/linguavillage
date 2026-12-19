@@ -115,3 +115,23 @@ mark.rs-hl{background:#ffd54a;color:#3a2418;border-radius:4px;padding:0 3px;font
 .rs-introw .rs-w{font-size:13px;padding:8px 10px;min-height:44px}
 .rm-intent{background:#fff1d6;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;color:#8a3b00;margin:4px 0 6px}
 .rm-open{font-weight:800;color:#b3261e}
+
+/* ───────── Village vivant : panneau compact, bulles des habitants ───────── */
+.rs-sheet{padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);background:rgba(255,248,236,.93);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:20px 20px 0 0}
+.rs-say{font-size:16px;margin-bottom:2px;gap:6px}
+.rs-mode{margin-bottom:4px;padding:2px 8px;font-size:11px}
+.rs-hint{margin-bottom:4px;font-size:12px;min-height:14px}
+.rs-opts{gap:6px}
+.rs-opt{padding:9px 12px;font:600 15px/1.2 inherit;min-height:44px;border-radius:12px}
+.rs-opt small{font-size:11px;margin-top:1px}
+.rs-fb{min-height:16px;margin-top:4px;font-size:13px}
+.rs-mini{width:36px;height:36px;font-size:14px}
+.rs-line{min-height:40px;margin-bottom:6px}
+.rs-bank{gap:6px;margin-bottom:6px}
+.rs-w{min-height:40px;padding:7px 11px;font-size:15px}
+.rs-bubs{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.rs-bub{position:absolute;transform:translate(-50%,-100%);background:#fffdf5;color:#3a2418;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.25;max-width:170px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.28);pointer-events:auto;animation:rsPop .25s}
+.rs-bub small{display:none;font-weight:500;font-size:11px;opacity:.7;margin-top:2px}
+.rs-bub.tr small{display:block}
+.rs-bub.me{background:#fff1c9;border:2px solid #e8743b}
+@keyframes rsPop{from{opacity:0;transform:translate(-50%,-80%) scale(.7)}}
