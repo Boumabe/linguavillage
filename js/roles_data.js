@@ -767,7 +767,24 @@ function nextDue() { var m = Infinity, now = Date.now(); var all = srsAll(); for
 function dueLabel(ms) { if (ms == null) return ''; return ms < 36e5 ? x('soon') : ms < 20 * 36e5 ? x('inh') : ms < 36 * 36e5 ? x('tomorrow') : x('ind'); }
 function dueItems() { var out = [], now = Date.now(), all = srsAll(); for (var k in all) { if (all[k].d <= now) { var p = k.split(':'); if (DEF[p[0]] && unlocked(p[0]) && DEF[p[0]].ex[+p[1]]) out.push({ r: p[0], i: +p[1], b: all[k].b }); } } return out.sort(function (a, b) { return a.b - b.b; }); }
 
-window.LV_ROLES = { DEF: DEF, ORDER: ORDER, ZONES: ZONES, G: G, UI: UI, X: X, x: x, fill: fill, tl: tl, nl: nl, judge: judge, judgeStrict: judgeStrict, maskHint: maskHint, norm: norm,
+/* ───────── Village vivant : ce que disent les habitants (accueil, absence, appel par le prénom, bavardage) ───────── */
+var AMB = {
+ newc: [T('Bienvenue au village, {name} !', 'Welcome to the village, {name}!', '¡Te damos la bienvenida al pueblo, {name}!', 'Byenvini nan vilaj la, {name} !'), T('Tiens, quelqu’un de nouveau !', 'Look, someone new!', '¡Mira, alguien nuevo!', 'Gade, yon nouvo moun !'), T('Bonjour {name} ! Ça va ?', 'Hi {name}! How are you?', '¡Hola {name}! ¿Cómo estás?', 'Bonjou {name} ! Kijan ou ye ?')],
+ away1: [T('Ça fait longtemps qu’on ne t’a pas vu par ici, {name} !', 'It’s been a while since we saw you around here, {name}!', 'Hace tiempo que no te veíamos por aquí, {name}.', 'Sa fè lontan nou pa wè w isit la, {name} !'), T('Tu nous as manqué !', 'We missed you!', '¡Te echamos de menos!', 'Ou te manke nou !')],
+ away2: [T('Des semaines sans te voir ! Content de te retrouver, {name} !', 'Weeks without seeing you! Great to have you back, {name}!', '¡Semanas sin verte! Qué alegría tenerte de vuelta, {name}.', 'Plizyè semèn san wè w ! Kontan retrouve w, {name} !'), T('Le village t’attendait !', 'The village was waiting for you!', '¡El pueblo te esperaba!', 'Vilaj la t ap tann ou !')],
+ call: [T('Salut {name} !', 'Hi {name}!', '¡Hola, {name}!', 'Alo {name} !'), T('Ça va, {name} ?', 'How’s it going, {name}?', '¿Qué tal, {name}?', 'Kijan ou ye, {name} ?'), T('Bonne séance, {name} !', 'Have a good session, {name}!', '¡Buena sesión, {name}!', 'Bon sesyon, {name} !')]
+};
+function nm() { return (window.S && S.playerName) || ''; }
+function withName(str) { var n = nm(); return n ? str.replace(/\{name\}/g, n) : str.replace(/,? \{name\}/g, '').replace(/\{name\} ?/g, ''); }
+function ambLine(kind, idx) { var pool = AMB[kind], e = pool[idx != null ? idx : Math.floor(Math.random() * pool.length)]; return { t: withName(e[tl()]), n: withName(e[nl()]) }; }
+/* Bavardage : le plus souvent une phrase que tu as déjà vue (écoute passive), sinon une salutation */
+function chatLine() {
+  var keys = Object.keys(srsAll()), L = tl();
+  if (keys.length && Math.random() < .85) { var k = keys[Math.floor(Math.random() * keys.length)].split(':'), ex = DEF[k[0]] && DEF[k[0]].ex[+k[1]]; if (ex) return { t: fill(ex[0][L]), n: fill(ex[0][nl()]) }; }
+  var w = DEF.welcome.ex, e = w[Math.floor(Math.random() * w.length)]; return { t: fill(e[0][L]), n: fill(e[0][nl()]) };
+}
+
+window.LV_ROLES = { ambLine: ambLine, chatLine: chatLine, DEF: DEF, ORDER: ORDER, ZONES: ZONES, G: G, UI: UI, X: X, x: x, fill: fill, tl: tl, nl: nl, judge: judge, judgeStrict: judgeStrict, maskHint: maskHint, norm: norm,
   srsGet: srsGet, srsUpdate: srsUpdate, frequent: frequent, modeFor: modeFor, stats: stats, stars: stars, unlocked: unlocked, session: session, reviewSession: reviewSession, suggest: suggest, totals: totals,
   levelKey: levelKey, nextId: nextId, nextDue: nextDue, dueLabel: dueLabel, dueItems: dueItems, newLeft: newLeft, shuffle: shuffle, INT: INT };
 })();

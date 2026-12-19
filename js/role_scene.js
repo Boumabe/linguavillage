@@ -24,7 +24,7 @@ var lan = 3, streak = 0;
 var timeMode = 0, TM = ['auto', 'gold', 'day', 'night'], TI = ['🕒', '🌅', '☀️', '🌙'];
 var tg, cur, skyU, sunL, hemi, sunDisc, sunGlow, winMats = [], lanMats = [], lanGl = [], lans = [], order = [];
 var palms = [], smoke = [], birds = [], dust, dg, seaP, seaB = [], chimPos, me;
-var cust = [], passers = [], active = null, spawnT = 1.5, passT = 4, lookY = 2.4, px = 0, py = 0, resultT = 0;
+var cust = [], amb = { list: [], bubs: [], t: 1.5, ev: null, evT: 0 }, active = null, spawnT = 1.5, lookY = 2.4, vOff = 0, px = 0, py = 0, resultT = 0;
 var cache = {}, GL = null, loopId = 0, loadingThree = false;
 var T = {
  gold:{top:0x4d5fa8,bot:0xffb36b,fog:0xf2b184,sun:0xffa65a,si:1.7,sp:[-18,10,9],hs:0xffd2a8,hi:.7,lamp:.8,dp:[-.35,.13,-1]},
@@ -339,7 +339,7 @@ function hud() {
 function domBuild() {
   root = $(SCREEN);
   root.innerHTML =
-    '<canvas id="rsCanvas"></canvas><div class="rs-vig"></div>' +
+    '<canvas id="rsCanvas"></canvas><div class="rs-vig"></div><div class="rs-bubs" id="rsBubs"></div>' +
     '<div class="rs-top"><div class="rs-row"><button type="button" class="rs-btn" id="rsBack" aria-label="Carte">←</button>' +
     '<div class="rs-title"><b id="rsTitle"></b><span id="rsSub"></span></div><span class="rs-chip" id="rsXp"></span>' +
     '<button type="button" class="rs-chip" id="rsTime" aria-label="Moment de la journée">🕒</button></div>' +
@@ -403,7 +403,7 @@ function startRun(sess) {
   cust.forEach(function (c) { scene.remove(c.p); }); cust = []; active = null; streak = 0;
   run = { i: 0, served: 0, items: sess.items, n: sess.items.length, correct: 0, rts: [], fast: 0, done: false, kind: sess.kind, hist: [], t0: performance.now(), adj: 0, paused: false, sasShown: false, lastFail: null, toast: null };
   $('rsSas').hidden = true;
-  spawnT = 1.2; lookY = 2.4; $('rsSheet').hidden = true; $('rsRes').hidden = true; hud();
+  spawnT = 1.2; $('rsSheet').hidden = true; $('rsRes').hidden = true; hud();
 }
 function spawn() {
   var side = Math.random() < .5 ? -1 : 1, p = actor(); p.position.set(side * 14, 0, 4.5 + Math.random() * 1.2); scene.add(p);
@@ -421,7 +421,7 @@ function ask(c, e2) {
   active = c; var L = tl(), e = e2 || DEF[rid].ex[c.i], m = MODES[c.mode]; c.cur = e;
   if (!e2 && rid === 'welcome' && c.i === 1 && window.S && !S.playerName) {
     $('rsSay').textContent = D.fill(e[0][L]); $('rsHintTxt').textContent = m.tr ? D.fill(e[0][nl()]) : ''; $('rsFb').textContent = '';
-    $('rsSheet').hidden = false; lookY = .1; hud(); speak(D.fill(e[0][L])); askName(c); return;
+    $('rsSheet').hidden = false; hud(); speak(D.fill(e[0][L])); askName(c); return;
   }
   c.hints = 0; c.peek = false; c.tries = 0;
   $('rsSay').textContent = D.fill(e[0][L]); $('rsHintTxt').textContent = m.tr ? D.fill(e[0][nl()]) : '';
@@ -431,7 +431,7 @@ function ask(c, e2) {
   $('rsMode').textContent = (run.toast ? '⬆ ' + run.toast + ' · ' : '') + (c.open && !e2 ? tx('openback') + ' · ' : '') + (fq ? '⚠ ' + tx('trapbadge') + ' · ' : '') + (e.em && c.mode <= 1 ? e.em + '  ' : '') + tx(c.mode <= 1 ? 'm1' : c.mode === 2 ? 'm3' : 'm4'); run.toast = null;
   $('rsOpts').hidden = true; $('rsBuild').hidden = true; $('rsType').hidden = true;
   if (c.mode <= 1) buildChoices(c, e, L, m); else if (c.mode === 2) buildBank(c, e, L); else buildType(c, e, L);
-  $('rsSheet').hidden = false; c.t0 = performance.now(); lookY = c.mode === 3 ? .1 : .5; hud();
+  $('rsSheet').hidden = false; c.t0 = performance.now(); hud();
   speak(D.fill(e[0][L]));
   /* effet de génération : réfléchir AVANT de voir les choix (modes de reconnaissance seulement, séances de 4 clients ou plus) */
   $('rsThink').hidden = true;
@@ -502,9 +502,10 @@ function resolve(c, res, btn) {
   var st1 = D.stats(rid); lan = Math.max(lan, 3 + Math.round(st1.seen / st1.n * (MAXL - 3))); showLans();
   if (typeof window.saveGame === 'function') window.saveGame();
   if (!chain) { c.s = cr > 0 ? 'happy' : 'sad'; c.t = 0; } hud();
-  setTimeout(function () { if (active === c && chain) { c.done = false; ask(c, cur.next); return; } if (active === c) { $('rsSheet').hidden = true; active = null; lookY = 2.4; c.s = 'out'; hud(); } }, res.r === 'perfect' ? 1700 : 3000);
+  setTimeout(function () { if (active === c && chain) { c.done = false; ask(c, cur.next); return; } if (active === c) { $('rsSheet').hidden = true; active = null; c.s = 'out'; hud(); } }, res.r === 'perfect' ? 1700 : 3000);
 }
 function finish() {
+  if (window.S) S.sessionsDone = (S.sessionsDone || 0) + 1;
   run.done = true; var L = D.UI[nl()], id = rid, cor = run.correct, st = D.stars(id);
   var bonus = run.kind === 'free' ? 0 : Math.round(cor * 3); if (bonus && typeof window.gainXP === 'function') window.gainXP(bonus);
   $('rsResTitle').textContent = tx('done') + ' · ' + tx(kindKey(run.kind));
@@ -531,6 +532,72 @@ function finish() {
   var d = DEF[id]; if (st >= 1 && d.ai && typeof window.openDialogue === 'function' && window.LOCATIONS) btn('💬 ' + L.chat, function () { try { openDialogue(d.ai.loc, d.ai.npc); } catch (e) { console.warn(e); } });
   btn('🗺️ ' + L.map, function () { showScreen('screen-roles'); });
   $('rsRes').hidden = false;
+}
+
+/* ───────── Village vivant : les habitants marchent, discutent et réagissent à toi, même quand tu réponds ───────── */
+var LANES = [1.9, 2.4, 4.9, 5.7];
+function nameSet() { return !!(window.S && S.playerName); }
+function ambBubble(a, line, dur, me) {
+  if (!line || amb.bubs.length >= 3) return;
+  var b = el('div', 'rs-bub' + (me ? ' me' : '')); b.appendChild(el('span', '', line.t)); b.appendChild(el('small', '', line.n));
+  b.onclick = function () { b.classList.toggle('tr'); }; $('rsBubs').appendChild(b); amb.bubs.push({ a: a, el: b, t: dur });
+}
+function ambSpawn(o) {
+  o = o || {}; var side = o.side || (Math.random() < .5 ? -1 : 1), lane = o.lane != null ? o.lane : LANES[Math.floor(Math.random() * LANES.length)];
+  var p = actor(); p.position.set(side * 21 + (o.off || 0) * side, 0, lane); scene.add(p);
+  var a = { p: p, d: -side, z: lane, sp: o.sp || 1.3 + Math.random() * .7, s: 'walk', t: 0, kind: o.kind || 'solo', stopX: o.stopX, said: false, partner: null, lines: o.lines || null, k: 0 };
+  amb.list.push(a); return a;
+}
+function ambSpawnPair() {
+  var side = Math.random() < .5 ? -1 : 1, lane = LANES[Math.floor(Math.random() * LANES.length)], sp = 1.2 + Math.random() * .4, sx = (Math.random() < .5 ? -1 : 1) * (4 + Math.random() * 4);
+  var a = ambSpawn({ side: side, lane: lane, sp: sp, kind: 'pair', stopX: sx }), b = ambSpawn({ side: side, lane: lane, sp: sp, kind: 'pair', stopX: sx, off: 1.2 });
+  a.partner = b; b.partner = a; a.lead = true;
+}
+function ambGreet(kind) {
+  var side = Math.random() < .5 ? -1 : 1, seq = kind === 'new' ? [ambLineIdx('newc', 0), ambLineIdx('newc', 2)] : kind === 'away2' ? [ambLineIdx('away2', 0), ambLineIdx('away2', 1)] : [ambLineIdx('away1', 0), ambLineIdx('away1', 1)];
+  var a = ambSpawn({ side: side, lane: 1.9, sp: 2.1, kind: 'greet', lines: seq }); a.target = side * 3.9; return a;
+}
+function ambLineIdx(k, i) { return D.ambLine(k, i); }
+function ambRemove(a) { scene.remove(a.p); amb.list.splice(amb.list.indexOf(a), 1); amb.bubs = amb.bubs.filter(function (b) { if (b.a === a) { b.el.remove(); return false; } return true; }); }
+function ambClear() { amb.list.slice().forEach(ambRemove); amb.bubs.forEach(function (b) { b.el.remove(); }); amb.bubs = []; amb.ev = null; }
+function ambStart() {
+  ambClear(); amb.t = 1.2; amb.evT = 0; if (!window.S) return;
+  var last = window.S_game && S_game.lastPlayDate, days = null, now = new Date(), kind = null, tk = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  if (last) { var q = String(last).split('-'); if (q.length === 3) days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(+q[0], +q[1] - 1, +q[2])) / 864e5); }
+  if (days !== null && days >= 14) kind = 'away2'; else if (days !== null && days >= 3) kind = 'away1'; else if ((S.sessionsDone || 0) < 3) kind = 'new';
+  if (kind && kind !== 'new' && S.lastGreet === tk) kind = null;
+  if (kind) { amb.ev = kind; if (kind !== 'new') S.lastGreet = tk; }
+}
+function ambUpdate(dt, t) {
+  if (amb.ev) { amb.evT += dt; if (amb.evT >= 2.4) { ambGreet(amb.ev); amb.ev = null; } }
+  amb.t -= dt;
+  if (amb.t <= 0 && amb.list.length < 5) { if (Math.random() < .35 && amb.list.length < 3) ambSpawnPair(); else ambSpawn(); amb.t = 3 + Math.random() * 3.5; }
+  for (var i = amb.list.length - 1; i >= 0; i--) {
+    var a = amb.list[i], p = a.p, mv = false; a.t += dt;
+    if (a.s === 'walk') {
+      p.position.x += a.d * a.sp * dt; p.rotation.y = (a.d > 0 ? Math.PI / 2 : -Math.PI / 2) + FACE; mv = true;
+      if (a.kind === 'solo' && !a.said && Math.abs(p.position.x) < 6) { a.said = true; if (Math.random() < .55) ambBubble(a, (nameSet() && Math.random() < .15) ? D.ambLine('call') : D.chatLine(), 3.8, false); }
+      if (a.kind === 'pair' && !a.chatted && a.stopX != null && (a.d > 0 ? p.position.x >= a.stopX : p.position.x <= a.stopX) && a.partner && a.partner.s === 'walk' && Math.abs(a.partner.p.position.x - p.position.x) < 2.2) { a.s = 'chat'; a.t = 0; a.chatted = true; if (a.lead) { a.next = 0; a.dur = 7 + Math.random() * 3; } }
+      if (a.kind === 'greet' && (a.d > 0 ? p.position.x >= a.target : p.position.x <= a.target)) { a.s = 'talk'; a.t = 0; a.k = 0; p.rotation.y = (p.position.x > 0 ? -Math.PI / 2 : Math.PI / 2) + FACE; ambBubble(a, a.lines[0], 5.5, true); }
+    } else if (a.s === 'chat') {
+      var q = a.partner; if (!q || amb.list.indexOf(q) < 0) { a.s = 'walk'; continue; }
+      p.rotation.y = (q.p.position.x > p.position.x ? Math.PI / 2 : -Math.PI / 2) + FACE + Math.sin(t * 2 + i) * .06;
+      if (a.lead) { a.next -= dt; if (a.next <= 0) { ambBubble(a.k % 2 ? q : a, D.chatLine(), 3.4, false); a.k++; a.next = 3.4; } if (a.t > a.dur) { a.s = 'walk'; q.s = 'walk'; } }
+    } else if (a.s === 'talk') {
+      if (a.t > 5.6 && a.k === 0) { a.k = 1; ambBubble(a, a.lines[1], 5.5, true); }
+      if (a.t > 11.4) { a.s = 'walk'; a.d = p.position.x > 0 ? 1 : -1; }
+    }
+    walk(p, mv, t, i + 7);
+    if (Math.abs(p.position.x) > 23) ambRemove(a);
+  }
+  /* bulles : suivent la tête de l’habitant, masquées si elles passent sous le panneau de réponse */
+  var W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, sheet = $('rsSheet'), limit = sheet && !sheet.hidden ? H - sheet.offsetHeight - 6 : H - 6;
+  for (var j = amb.bubs.length - 1; j >= 0; j--) {
+    var bb = amb.bubs[j]; bb.t -= dt;
+    if (bb.t <= 0 || amb.list.indexOf(bb.a) < 0) { bb.el.remove(); amb.bubs.splice(j, 1); continue; }
+    var v = new THREE.Vector3(bb.a.p.position.x, 2.75, bb.a.p.position.z).project(cam), sx = (v.x + 1) / 2 * W, sy = (1 - v.y) / 2 * H;
+    bb.el.style.left = Math.max(70, Math.min(W - 70, sx)) + 'px'; bb.el.style.top = sy + 'px'; bb.el.style.visibility = (v.z < 1 && sy < limit && sy > 60) ? 'visible' : 'hidden';
+  }
 }
 
 /* ───────── Boucle ───────── */
@@ -567,8 +634,7 @@ function frame(my) {
     if (spawnT <= 0 && !cust.some(function (c) { return c.s !== 'out'; }) && run.i < run.n && !run.paused) { if (!checkFatigue()) { spawn(); spawnT = 1; } }
     if (run.i >= run.n && !cust.length && run.served >= run.n) { finish(); }
   }
-  passT -= dt; if (passT <= 0 && passers.length < 2) { var sd = Math.random() < .5 ? -1 : 1, pp = actor(); pp.position.set(sd * 24, 0, 6.9 + Math.random() * .4); scene.add(pp); passers.push({ p: pp, d: -sd }); passT = 7 + Math.random() * 6; }
-  for (var q = passers.length - 1; q >= 0; q--) { var ps = passers[q]; ps.p.position.x += ps.d * 1.7 * dt; ps.p.rotation.y = (ps.d > 0 ? Math.PI / 2 : -Math.PI / 2) + FACE; walk(ps.p, true, t, q); if (Math.abs(ps.p.position.x) > 25) { scene.remove(ps.p); passers.splice(q, 1); } }
+  ambUpdate(dt, t);
   for (var n = cust.length - 1; n >= 0; n--) {
     var c = cust[n], p = c.p, mv = false, sp = 3.2; c.t += dt;
     if (c.s === 'in') { var dx = c.tx - p.position.x, dz = c.tz - p.position.z, dl = Math.hypot(dx, dz); if (dl < .15) { c.s = 'wait'; c.t = 0; p.rotation.y = Math.PI + FACE; ask(c); } else { p.position.x += dx / dl * sp * dt; p.position.z += dz / dl * sp * dt; p.rotation.y = Math.atan2(dx, dz) + FACE; mv = true; } }
@@ -581,6 +647,10 @@ function frame(my) {
   var asp = cam.aspect, bz = asp < 1 ? 21 : 15.5;
   cam.position.set(px * 2.4 + Math.sin(t * .15) * .6, 5.2 - py * .8, bz + Math.cos(t * .12) * .3);
   cam.lookAt(0, lookY + py * .3, 0);
+  /* le village reste visible au-dessus du panneau : l’image est recentrée sur la partie libre de l’écran */
+  var shEl = $('rsSheet'), shUp = shEl && !shEl.hidden ? shEl.offsetHeight * .5 : 0, VW = root.clientWidth || innerWidth, VH = root.clientHeight || innerHeight;
+  vOff += (shUp - vOff) * Math.min(1, dt * 6);
+  if (vOff > .5) cam.setViewOffset(VW, VH, 0, Math.round(vOff), VW, VH); else if (cam.view) cam.clearViewOffset();
   R.render(scene, cam);
 }
 
@@ -607,7 +677,7 @@ function open() {
     var sess = (pd && pd.opts && pd.opts.sess) || D.session(id);
     if (!sess) { showScreen('screen-roles'); return; }
     setRole(id); applyTime(); resize(); setTimeout(resize, 120);
-    startRun(sess);
+    startRun(sess); ambStart();
     running = true; clk.getDelta(); frame(++loopId);
   } catch (e) {
     failed = true; console.error('role_scene', e);
@@ -619,7 +689,7 @@ function close() {
   if (built) {
     $('rsSheet').hidden = true; $('rsRes').hidden = true;
     cust.forEach(function (c) { scene.remove(c.p); }); cust = [];
-    passers.forEach(function (c) { scene.remove(c.p); }); passers = [];
+    ambClear();
   }
 }
 function init() {
@@ -627,5 +697,5 @@ function init() {
   LV.on('screen', function (d) { if (d.id === SCREEN) open(); else if (d.prev === SCREEN) close(); });
 }
 init();
-window.LV_ROLE = { play: play, review: review, _sas: function (w) { showSas(w || 'sas_slow'); }, _fatigue: function () { return checkFatigue(); }, _run: function () { return run; }, _state: function () { return { rid: rid, run: run, cust: cust.map(function (c) { return c.s + "@" + c.p.position.x.toFixed(1); }), running: running }; } };
+window.LV_ROLE = { play: play, review: review, _amb: function () { return { n: amb.list.length, bubs: amb.bubs.length, ev: amb.ev, vOff: vOff, view: !!cam.view, x0: amb.list[0] && amb.list[0].p.position.x, texts: amb.bubs.map(function (b) { return b.el.firstChild.textContent; }) }; }, _sas: function (w) { showSas(w || 'sas_slow'); }, _fatigue: function () { return checkFatigue(); }, _run: function () { return run; }, _state: function () { return { rid: rid, run: run, cust: cust.map(function (c) { return c.s + "@" + c.p.position.x.toFixed(1); }), running: running }; } };
 })();
